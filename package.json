@@ -1,0 +1,15 @@
+{
+  "name": "e2e-doctor",
+  "version": "0.1.0",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "check": "node --test checks/*.test.cjs",
+    "e2e": "playwright test",
+    "demo": "node cli.cjs demo",
+    "bench": "node cli.cjs bench",
+    "verify:faults": "node cli.cjs faults",
+    "doctor": "node cli.cjs"
+  },
+  "devDependencies": { "@playwright/test": "1.58.2" }
+}
