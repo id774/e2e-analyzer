@@ -10,7 +10,7 @@ function number(value, min, max) {
 
 async function main([mode, ...args]) {
   if (!['analyze', 'demo', 'bench', 'faults'].includes(mode))
-    throw Error('doctor analyze --input <dir|report.json> --out <dir> | demo | bench | faults');
+    throw Error('e2e-analyzer analyze --input <dir|report.json> --out <dir> | demo | bench | faults');
   const keys = mode === 'analyze' ? ['input', 'out'] : mode === 'bench'
     ? ['warmup', 'runs', 'workers', 'latency-ms'] : ['workers', 'latency-ms'];
   const { values } = parseArgs({ args, options: Object.fromEntries(keys.map(k => [k, { type: 'string' }])) });
@@ -27,6 +27,6 @@ async function main([mode, ...args]) {
   if (!require('./lib/output.cjs').publish(dir)) process.exitCode = 1;
 }
 main(process.argv.slice(2)).catch(err => {
-  console.error('E2E Doctor:', err.message);
+  console.error('E2E Analyzer:', err.message);
   process.exitCode = 1;
 });

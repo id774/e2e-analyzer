@@ -1,10 +1,51 @@
-# E2E Doctor
+# E2E Analyzer
 
-Playwright の購入テストで、固定待ちと共通操作が占める時間を別々に計測します。ローカルの架空の注文だけを扱います。外部サービスや認証情報は不要です。
+Playwright の実行結果を読み、テストを遅くしている箇所を根拠つきで示します。テストコードは書き換えず、再実行もしません。
 
-## 最短手順
+| 見つけるもの | 示す内容 |
+|---|---|
+| 固定待ち（`waitForTimeout`） | ファイルと行、回数、実測時間 |
+| 共通の前処理（`beforeEach`） | ファイルと行、件数、待ちと fixture の準備を除く時間 |
+| 共通の先頭操作（`test.step`） | 操作名の並び、件数、待ちを除く時間 |
+| 遅いテスト | リトライを含む試行合計の上位5件 |
 
-Node.js 22 以上、npm、Chromium を使います。macOS と Linux を想定し、最新結果の参照にシンボリックリンクを使います。
+それぞれに推奨変更と、変更前に確かめる副作用を添えます。変更後も不具合を検出できるかどうかは自動では判定しません。
+
+## 自分のスイートを診断する
+
+Node.js 22 以上が必要です。npm には未公開なので、clone して使います。診断だけなら `npm ci` は不要です。
+
+```sh
+git clone https://github.com/ma-eguchi/e2e-analyzer.git ~/e2e-analyzer
+```
+
+診断したいプロジェクトで、専用 Reporter をつけてテストを実行します。
+
+```sh
+npx playwright test --reporter=list,$HOME/e2e-analyzer/lib/reporter.cjs
+node ~/e2e-analyzer/cli.cjs analyze --input analyzer-report.json --out analyzer-result
+```
+
+`analyzer-result/index.html` をブラウザで開きます。同じ内容が `summary.json` にも入ります。出力先の2ファイルは再生成時に置き換わります。
+
+`analyzer-report.json` の出力先は環境変数 `E2E_ANALYZER_REPORT` か、設定ファイルの `reporter: [['/path/to/e2e-analyzer/lib/reporter.cjs', { outputFile: 'out/report.json' }]]` で変えられます。
+
+`analyzer-report.json` にはステップ名がそのまま残り、`fill` の入力値を含む場合があります。共有やコミットの前に確認してください。
+
+### 読み取れる範囲
+
+- Playwright 標準の JSON も `--input` に渡せます。ただし API 呼び出しとフックが記録されないため、固定待ちと `beforeEach` は未計測になります。
+- 固定待ちの指定値は Playwright の記録に含まれないため、実測平均を表示します。`test.step('waitForTimeout(400)', ...)` のように名前に書いた場合だけ指定値も表示します。
+- 共通の先頭操作は `test.step` のトップレベルの名前で比べ、各テストの最後の操作は本体とみなして除きます。途中で分かれるテストがあれば、合計時間が最も長い並びから順に示します。
+- 名前や位置が同じでも、再利用して安全とは限りません。入力と状態の独立性を確認してください。
+
+## 同梱のベンチマーク
+
+固定待ちと共通操作が占める時間を、ローカルの架空の購入テストで別々に計測します。短縮しても仕込んだ不具合を検出できるかも確かめます。外部サービスや認証情報は不要です。
+
+### デモを動かす
+
+npm と Chromium を使います。macOS と Linux を想定し、最新結果の参照にシンボリックリンクを使います。
 
 ```sh
 npm ci
@@ -15,7 +56,7 @@ npm run demo
 
 Linux でシステム依存も必要な場合は `npx playwright install --with-deps chromium` を使います。デモの出力は [artifacts/latest/index.html](artifacts/latest/index.html) と同じ場所の `summary.json` です。HTML はオフラインで読めます。デモは各方式1回の参考値で、故障試験は未実施です。
 
-## 実験台
+### 実験台
 
 `node app/server.cjs` で http://127.0.0.1:4173 を開けます。Ctrl+C で終了すると注文と保存状態は消えます。テストでは各ワーカー専用のランダムなポートが自動的に割り当てられます。
 
@@ -28,13 +69,13 @@ BUG=coupon npx playwright test --project lean --grep ' C02$'
 
 最後のコマンドは意図的に失敗します。`BUG` は `none`（既定）、`coupon`、`shipping`、`decline`、`duplicate`、`cart` から一つだけ選びます。`LATENCY_MS` はログイン、カート追加、配送先確定、注文の各 POST に加える時間で、既定は120です。期待値は [cases.cjs](cases.cjs) に固定しています。
 
-## 診断と比較
+### 計測と比較
 
 ```sh
 npm run bench -- --warmup 1 --runs 5 --workers 1 --latency-ms 120
 npm run bench -- --warmup 0 --runs 1 --workers 1 --latency-ms 0
 npm run verify:faults
-npm run doctor -- analyze --input artifacts/latest --out artifacts/diagnosis
+npm run analyze -- --input artifacts/latest --out artifacts/diagnosis
 ```
 
 | 方式 | 準備 | 連続して購入まで操作 |
@@ -51,14 +92,10 @@ npm run doctor -- analyze --input artifacts/latest --out artifacts/diagnosis
 
 実行別の `artifacts/<run-id>/` に条件と順序を含む `run.json`、`raw/`、関連する実行IDを示す `refs.json`、集計とHTMLが残ります。`latest` は最新の実行を指します。別条件の故障検証は区別して表示します。過去の結果は移動せず、比較をリセットするには `artifacts` を別名に変更してください。
 
-## 既存スイートの読み取り専用診断
-
-```sh
-npm run doctor -- analyze --input report.json --out artifacts/diagnosis
-```
-
-Playwright JSON のスイート・試行・ステップをたどります。テストは再実行しません。業務操作はトップレベルの `test.step` 名で集計し、最後の操作を本体として除外します。名前の一致だけでは再利用の安全性は判断できません。標準 JSON で分からない API 呼び出しや位置は未計測となります。このデモでは専用 Reporter と待ち時間を明記したステップで補います。任意の外部入力は事前に匿名化してください。出力先の集計とHTMLは再生成時に置き換わります。
-
 ## GitHub Actions
 
-PR では依存取得、ブラウザ不要の検査、Chromium の準備、lean 全件を実行します。Actions → E2E Doctor → Run workflow では120msの反復、0msの参考計測、故障検証を同じジョブで順番に実行します。集計 JSON と HTML だけを5日間保存します。ジョブ全体の時間や費用はこのベンチマークでは測れません。
+PR では依存取得、ブラウザ不要の検査、Chromium の準備、lean 全件を実行します。Actions → E2E Analyzer → Run workflow では120msの反復、0msの参考計測、故障検証を同じジョブで順番に実行します。集計 JSON と HTML だけを5日間保存します。ジョブ全体の時間や費用はこのベンチマークでは測れません。
+
+## ライセンス
+
+[MIT](LICENSE)

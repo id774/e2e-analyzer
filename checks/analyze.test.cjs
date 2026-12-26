@@ -122,3 +122,30 @@ test('retain relative paths and skip events from unrelated categories', () => {
   assert.equal(waits.count, 1);
   assert.equal(waits.locations[0].file, 'src/team/name.js');
 });
+
+test('one early-diverging test does not shorten the shared prefix of the others', () => {
+  const flow = (id, ...titles) => spec(id, result([...titles, id].map(title => step(title, 10))));
+  const shared = ['login', 'cart', 'address'];
+  const main = ['a', 'b', 'c'].map(id => flow(id, ...shared));
+  assert.deepEqual(analyze(report(...main, flow('x', 'login', 'profile'))).prefixes,
+    [{ project: 'small', steps: shared, count: 3, durationMs: 90 }]);
+  // Two branches are reported separately, without counting login twice.
+  const other = ['d', 'e'].map(id => flow(id, 'login', 'history'));
+  assert.deepEqual(analyze(report(...main, ...other)).prefixes.map(p => [p.steps.length, p.count, p.durationMs]),
+    [[3, 3, 90], [2, 2, 40]]);
+});
+
+test('report beforeEach shared by plain tests without test.step, but not beforeAll', () => {
+  const hook = (title, line, steps) => ({ ...step(title, 70, steps, 'hook'), location: { file: 'tests/a.spec.js', line, column: 1 } });
+  const wait = step('Wait for timeout', 20, [], 'pw:api');
+  const fixture = step('Fixture "page"', 40, [step('Launch browser', 35, [], 'pw:api')], 'fixture');
+  const plain = id => spec(id, result([
+    step('Before Hooks', 140, [hook('beforeAll hook', 2, []), hook('beforeEach hook', 3, [fixture, wait])], 'hook'),
+    step('Click', 5, [], 'pw:api')
+  ]));
+  const data = analyze(report(plain('one'), plain('two')));
+  assert.deepEqual(data.sharedHooks, [{ project: 'small', file: 'tests/a.spec.js', line: 3, column: 1, count: 2, durationMs: 20 }]);
+  assert.equal(data.waits.count, 2);
+  assert.match(data.findings[1].evidence, /a\.spec\.js:3 の前処理を 2 件/);
+  assert.deepEqual(analyze(report(plain('one'))).sharedHooks, []);
+});

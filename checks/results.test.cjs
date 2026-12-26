@@ -59,3 +59,12 @@ test('外部JSONのエスケープと異なる実行環境の切り分け', () =
   assert.equal(compatible(run, { ...run, environment: { code: 'two' } }), false);
   assert.equal(compatible(run, { ...run, options: { ...run.options, latencyMs: 0 } }), false);
 });
+
+test('指定値が取れない固定待ちは実測平均を表示する', () => {
+  const report = fixture(null, 'passed');
+  report.suites[0].specs[0].tests[0].results[0].steps = [
+    { title: 'Wait for timeout', category: 'pw:api', duration: 302, location: { file: 'a.spec.js', line: 4 } }];
+  const html = render({ diagnosis: analyze(report) });
+  assert.match(html, /実測平均 0\.302 秒/);
+  assert.doesNotMatch(html, /設定合計/);
+});
