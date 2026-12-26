@@ -95,3 +95,7 @@ npm run analyze -- --input artifacts/latest --out artifacts/diagnosis
 ## GitHub Actions
 
 PR では依存取得、ブラウザ不要の検査、Chromium の準備、lean 全件を実行します。Actions → E2E Analyzer → Run workflow では120msの反復、0msの参考計測、故障検証を同じジョブで順番に実行します。集計 JSON と HTML だけを5日間保存します。ジョブ全体の時間や費用はこのベンチマークでは測れません。
+
+## ライセンス
+
+[MIT](LICENSE)
