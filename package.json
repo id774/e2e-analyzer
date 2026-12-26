@@ -1,16 +1,37 @@
 {
   "name": "e2e-analyzer",
   "version": "0.1.0",
+  "description": "Inspect Playwright test suites and JSON reports locally, without running tests or loading project code.",
   "license": "MIT",
   "private": true,
-  "engines": { "node": ">=22" },
+  "bin": {
+    "e2e-analyzer": "bin/e2e-analyzer.cjs"
+  },
+  "files": [
+    "bin/e2e-analyzer.cjs",
+    "lib/scan.cjs",
+    "lib/scan-report.cjs",
+    "lib/project.cjs",
+    "lib/inspect-source.cjs",
+    "lib/inspect-results.cjs",
+    "lib/layers.cjs"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "check": "node --test checks/*.test.cjs",
     "e2e": "playwright test",
     "demo": "node cli.cjs demo",
     "bench": "node cli.cjs bench",
     "verify:faults": "node cli.cjs faults",
-    "analyze": "node cli.cjs analyze"
+    "analyze": "node cli.cjs analyze",
+    "check:package": "node checks/package.cjs"
   },
-  "devDependencies": { "@playwright/test": "1.58.2" }
+  "dependencies": {
+    "@babel/parser": "7.29.20"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2"
+  }
 }
