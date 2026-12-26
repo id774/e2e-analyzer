@@ -1,6 +1,57 @@
 # E2E Analyzer
 
-Playwright の実行結果を読み、テストを遅くしている箇所を根拠つきで示します。テストコードは書き換えず、再実行もしません。
+Playwright のテストコードと実行結果を読み、テストを遅くしている箇所と、最初に見る失敗を根拠つきで示します。診断中にテストコードを書き換えたり、テストを実行したりしません。
+
+診断の入口は2つあります。テストを実行せずに調べるなら `bin/e2e-analyzer.cjs`、フックや操作ごとの時間まで測るなら専用 Reporter と `cli.cjs analyze` を使います。
+
+## テストコードとレポートを調べる
+
+Node.js 22 以上が必要です。npm には未公開なので、clone して使います。
+
+```sh
+git clone https://github.com/ma-eguchi/e2e-analyzer.git ~/e2e-analyzer
+cd ~/e2e-analyzer
+npm ci --omit=dev
+```
+
+診断したいプロジェクトを引数で渡します。
+
+```sh
+node bin/e2e-analyzer.cjs ../my-app --no-report
+```
+
+`waitForTimeout`、`networkidle`、`force: true`、`.only`、直列実行、スキップの場所を、ファイル名と行番号で示します。設定ファイルやテストは実行しません。
+
+Playwright の JSON レポートがあれば、失敗のまとまりと遅いテストの上位5件も示します。`--out` をつけると `e2e-analyzer.html` と `e2e-analyzer.json` を書き出し、同名のファイルは置き換えます。
+
+```sh
+node bin/e2e-analyzer.cjs ../my-app --input ../my-app/results.json --out artifacts/diagnosis
+```
+
+レポートは、診断したいプロジェクトで `npx playwright test --reporter=json > results.json` を実行すると作れます。下で説明する専用 Reporter の `analyzer-report.json` も渡せます。
+
+| オプション | 動作 |
+|---|---|
+| `--input FILE` | 読み込む JSON レポートを指定する |
+| `--no-report` | レポートを自動で探さず、テストコードだけを調べる |
+| `--out DIR` | HTML と JSON を書き出す |
+| `--json` | 全件を JSON で標準出力に出す |
+| `--fail-on none\|error\|warning` | 指定した段階以上の指摘があれば終了コード1にする。既定は `none` |
+| `--layers preview\|openai` | 検査項目を単体、結合、E2E のどこに置くかの案を出す |
+
+終了コードは、完了なら0、`--fail-on` に達したら1、引数や入出力のエラーなら2です。
+
+### コードから分かる範囲
+
+- 示すのは指摘の場所で、実行回数や短縮できる時間ではありません。ループや複数のプロジェクトで何度実行されたかは、レポートで確かめてください。
+- 動的に組み立てた設定、独自のファイル名、別ファイルのヘルパーは追い切れません。範囲が不確かな設定には警告を出します。
+- 失敗は、症状と、ロケーターまたは発生箇所が同じものをまとめます。同じまとまりでも、原因は別かもしれません。
+- 出力にはファイルのパスとプロジェクト名が入ります。共有前に確認してください。
+- `--layers openai` は実験機能です。`OPENAI_API_KEY` を使って検査の種類と操作の分類ラベルを OpenAI に送り、料金がかかる場合があります。模擬応答でしか試していません。`preview` と通常の診断は、外部に何も送りません。
+
+## フックと操作の時間まで測る
+
+専用 Reporter で記録すると、次のことが分かります。
 
 | 見つけるもの | 示す内容 |
 |---|---|
@@ -11,15 +62,7 @@ Playwright の実行結果を読み、テストを遅くしている箇所を根
 
 それぞれに推奨変更と、変更前に確かめる副作用を添えます。変更後も不具合を検出できるかどうかは自動では判定しません。
 
-## 自分のスイートを診断する
-
-Node.js 22 以上が必要です。npm には未公開なので、clone して使います。診断だけなら `npm ci` は不要です。
-
-```sh
-git clone https://github.com/ma-eguchi/e2e-analyzer.git ~/e2e-analyzer
-```
-
-診断したいプロジェクトで、専用 Reporter をつけてテストを実行します。
+上と同じ場所に clone し、診断したいプロジェクトで専用 Reporter をつけてテストを実行します。こちらだけを使うなら `npm ci` は不要です。
 
 ```sh
 npx playwright test --reporter=list,$HOME/e2e-analyzer/lib/reporter.cjs
@@ -32,7 +75,7 @@ node ~/e2e-analyzer/cli.cjs analyze --input analyzer-report.json --out analyzer-
 
 `analyzer-report.json` にはステップ名がそのまま残り、`fill` の入力値を含む場合があります。共有やコミットの前に確認してください。
 
-### 読み取れる範囲
+### 記録から分かる範囲
 
 - Playwright 標準の JSON も `--input` に渡せます。ただし API 呼び出しとフックが記録されないため、固定待ちと `beforeEach` は未計測になります。
 - 固定待ちの指定値は Playwright の記録に含まれないため、実測平均を表示します。`test.step('waitForTimeout(400)', ...)` のように名前に書いた場合だけ指定値も表示します。
