@@ -2,22 +2,20 @@
 
 Playwright のテストコードと実行結果を読み、テストを遅くしている箇所と、最初に見る失敗を根拠つきで示します。診断中にテストコードを書き換えたり、テストを実行したりしません。
 
-診断の入口は2つあります。テストを実行せずに調べるなら `bin/e2e-analyzer.cjs`、フックや操作ごとの時間まで測るなら専用 Reporter と `cli.cjs analyze` を使います。
+診断の入口は2つあります。テストを実行せずに調べるなら `npx e2e-analyzer`、フックや操作ごとの時間まで測るなら専用 Reporter と `cli.cjs analyze` を使います。npm のパッケージに入っているのは前者だけです。
 
 ## テストコードとレポートを調べる
 
-Node.js 22 以上が必要です。npm には未公開なので、clone して使います。
+Node.js 22 以上が必要です。診断したいプロジェクトのルートで実行します。
 
 ```sh
-git clone https://github.com/ma-eguchi/e2e-analyzer.git ~/e2e-analyzer
-cd ~/e2e-analyzer
-npm ci --omit=dev
+npx e2e-analyzer --no-report
 ```
 
-診断したいプロジェクトを引数で渡します。
+別の場所にあるプロジェクトは、`npx e2e-analyzer ../my-app` のように引数で渡します。CI で使うなら、バージョンを固定して開発用の依存に入れてください。
 
 ```sh
-node bin/e2e-analyzer.cjs ../my-app --no-report
+npm install --save-dev --save-exact e2e-analyzer
 ```
 
 `waitForTimeout`、`networkidle`、`force: true`、`.only`、直列実行、スキップの場所を、ファイル名と行番号で示します。設定ファイルやテストは実行しません。
@@ -25,10 +23,11 @@ node bin/e2e-analyzer.cjs ../my-app --no-report
 Playwright の JSON レポートがあれば、失敗のまとまりと遅いテストの上位5件も示します。`--out` をつけると `e2e-analyzer.html` と `e2e-analyzer.json` を書き出し、同名のファイルは置き換えます。
 
 ```sh
-node bin/e2e-analyzer.cjs ../my-app --input ../my-app/results.json --out artifacts/diagnosis
+npx playwright test --reporter=json > results.json
+npx e2e-analyzer --input results.json --out artifacts/diagnosis
 ```
 
-レポートは、診断したいプロジェクトで `npx playwright test --reporter=json > results.json` を実行すると作れます。下で説明する専用 Reporter の `analyzer-report.json` も渡せます。
+1行目はテストを実行してレポートを作るコマンドです。すでに JSON レポートがあれば、2行目だけで調べられます。下で説明する専用 Reporter の `analyzer-report.json` も渡せます。
 
 | オプション | 動作 |
 |---|---|
@@ -62,7 +61,13 @@ node bin/e2e-analyzer.cjs ../my-app --input ../my-app/results.json --out artifac
 
 それぞれに推奨変更と、変更前に確かめる副作用を添えます。変更後も不具合を検出できるかどうかは自動では判定しません。
 
-上と同じ場所に clone し、診断したいプロジェクトで専用 Reporter をつけてテストを実行します。こちらだけを使うなら `npm ci` は不要です。
+専用 Reporter は npm のパッケージに入っていないので、clone して使います。`npm ci` は不要です。
+
+```sh
+git clone https://github.com/ma-eguchi/e2e-analyzer.git ~/e2e-analyzer
+```
+
+診断したいプロジェクトで、専用 Reporter をつけてテストを実行します。
 
 ```sh
 npx playwright test --reporter=list,$HOME/e2e-analyzer/lib/reporter.cjs

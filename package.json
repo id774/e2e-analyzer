@@ -2,8 +2,26 @@
   "name": "e2e-analyzer",
   "version": "0.1.0",
   "description": "Inspect Playwright test suites and JSON reports locally, without running tests or loading project code.",
+  "keywords": [
+    "playwright",
+    "e2e",
+    "testing",
+    "diagnostics",
+    "ci"
+  ],
   "license": "MIT",
-  "private": true,
+  "author": "Masahiro Eguchi",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ma-eguchi/e2e-analyzer.git"
+  },
+  "homepage": "https://github.com/ma-eguchi/e2e-analyzer#readme",
+  "bugs": {
+    "url": "https://github.com/ma-eguchi/e2e-analyzer/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "bin": {
     "e2e-analyzer": "bin/e2e-analyzer.cjs"
   },
@@ -26,7 +44,8 @@
     "bench": "node cli.cjs bench",
     "verify:faults": "node cli.cjs faults",
     "analyze": "node cli.cjs analyze",
-    "check:package": "node checks/package.cjs"
+    "check:package": "node checks/package.cjs",
+    "prepublishOnly": "npm run check && npm run check:package"
   },
   "dependencies": {
     "@babel/parser": "7.29.20"
