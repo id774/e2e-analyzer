@@ -16,7 +16,7 @@ Playwright の実行結果を読み、テストを遅くしている箇所を根
 Node.js 22 以上が必要です。npm には未公開なので、clone して使います。診断だけなら `npm ci` は不要です。
 
 ```sh
-git clone https://github.com/ma-eguchi/e2e-doctor.git ~/e2e-analyzer
+git clone https://github.com/ma-eguchi/e2e-analyzer.git ~/e2e-analyzer
 ```
 
 診断したいプロジェクトで、専用 Reporter をつけてテストを実行します。
