@@ -1,5 +1,5 @@
 {
-  "name": "e2e-doctor",
+  "name": "e2e-analyzer",
   "version": "0.1.0",
   "private": true,
   "engines": { "node": ">=22" },
@@ -9,7 +9,7 @@
     "demo": "node cli.cjs demo",
     "bench": "node cli.cjs bench",
     "verify:faults": "node cli.cjs faults",
-    "doctor": "node cli.cjs"
+    "analyze": "node cli.cjs analyze"
   },
   "devDependencies": { "@playwright/test": "1.58.2" }
 }

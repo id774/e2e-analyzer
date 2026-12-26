@@ -7,12 +7,12 @@ const Reporter = require('../lib/reporter.cjs');
 const { analyze } = require('../lib/analyze.cjs');
 
 test('リトライは同じテストの試行としてまとめ、環境変数なしでも出力する', t => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'doctor-'));
-  const saved = process.env.DOCTOR_REPORT;
-  delete process.env.DOCTOR_REPORT;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'analyzer-'));
+  const saved = process.env.E2E_ANALYZER_REPORT;
+  delete process.env.E2E_ANALYZER_REPORT;
   t.after(() => {
     fs.rmSync(dir, { recursive: true });
-    if (saved !== undefined) process.env.DOCTOR_REPORT = saved;
+    if (saved !== undefined) process.env.E2E_ANALYZER_REPORT = saved;
   });
   const outputFile = path.join(dir, 'nested', 'report.json');
   const reporter = new Reporter({ outputFile });

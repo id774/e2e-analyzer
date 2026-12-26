@@ -1,4 +1,4 @@
-# E2E Doctor
+# E2E Analyzer
 
 Playwright の実行結果を読み、テストを遅くしている箇所を根拠つきで示します。テストコードは書き換えず、再実行もしません。
 
@@ -16,21 +16,21 @@ Playwright の実行結果を読み、テストを遅くしている箇所を根
 Node.js 22 以上が必要です。npm には未公開なので、clone して使います。診断だけなら `npm ci` は不要です。
 
 ```sh
-git clone https://github.com/ma-eguchi/e2e-doctor.git ~/e2e-doctor
+git clone https://github.com/ma-eguchi/e2e-doctor.git ~/e2e-analyzer
 ```
 
 診断したいプロジェクトで、専用 Reporter をつけてテストを実行します。
 
 ```sh
-npx playwright test --reporter=list,$HOME/e2e-doctor/lib/reporter.cjs
-node ~/e2e-doctor/cli.cjs analyze --input doctor-report.json --out doctor-result
+npx playwright test --reporter=list,$HOME/e2e-analyzer/lib/reporter.cjs
+node ~/e2e-analyzer/cli.cjs analyze --input analyzer-report.json --out analyzer-result
 ```
 
-`doctor-result/index.html` をブラウザで開きます。同じ内容が `summary.json` にも入ります。出力先の2ファイルは再生成時に置き換わります。
+`analyzer-result/index.html` をブラウザで開きます。同じ内容が `summary.json` にも入ります。出力先の2ファイルは再生成時に置き換わります。
 
-`doctor-report.json` の出力先は環境変数 `DOCTOR_REPORT` か、設定ファイルの `reporter: [['/path/to/e2e-doctor/lib/reporter.cjs', { outputFile: 'out/report.json' }]]` で変えられます。
+`analyzer-report.json` の出力先は環境変数 `E2E_ANALYZER_REPORT` か、設定ファイルの `reporter: [['/path/to/e2e-analyzer/lib/reporter.cjs', { outputFile: 'out/report.json' }]]` で変えられます。
 
-`doctor-report.json` にはステップ名がそのまま残り、`fill` の入力値を含む場合があります。共有やコミットの前に確認してください。
+`analyzer-report.json` にはステップ名がそのまま残り、`fill` の入力値を含む場合があります。共有やコミットの前に確認してください。
 
 ### 読み取れる範囲
 
@@ -75,7 +75,7 @@ BUG=coupon npx playwright test --project lean --grep ' C02$'
 npm run bench -- --warmup 1 --runs 5 --workers 1 --latency-ms 120
 npm run bench -- --warmup 0 --runs 1 --workers 1 --latency-ms 0
 npm run verify:faults
-npm run doctor -- analyze --input artifacts/latest --out artifacts/diagnosis
+npm run analyze -- --input artifacts/latest --out artifacts/diagnosis
 ```
 
 | 方式 | 準備 | 連続して購入まで操作 |
@@ -94,4 +94,4 @@ npm run doctor -- analyze --input artifacts/latest --out artifacts/diagnosis
 
 ## GitHub Actions
 
-PR では依存取得、ブラウザ不要の検査、Chromium の準備、lean 全件を実行します。Actions → E2E Doctor → Run workflow では120msの反復、0msの参考計測、故障検証を同じジョブで順番に実行します。集計 JSON と HTML だけを5日間保存します。ジョブ全体の時間や費用はこのベンチマークでは測れません。
+PR では依存取得、ブラウザ不要の検査、Chromium の準備、lean 全件を実行します。Actions → E2E Analyzer → Run workflow では120msの反復、0msの参考計測、故障検証を同じジョブで順番に実行します。集計 JSON と HTML だけを5日間保存します。ジョブ全体の時間や費用はこのベンチマークでは測れません。

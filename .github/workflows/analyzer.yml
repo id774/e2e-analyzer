@@ -1,4 +1,4 @@
-name: E2E Doctor
+name: E2E Analyzer
 on:
   pull_request:
   workflow_dispatch:
@@ -43,14 +43,14 @@ jobs:
       - name: Job summary
         if: always()
         run: |
-          echo '### E2E Doctor' >> "$GITHUB_STEP_SUMMARY"
+          echo '### E2E Analyzer' >> "$GITHUB_STEP_SUMMARY"
           echo 'lean ${{ steps.lean.outcome }} / benchmark ${{ steps.bench.outcome }} / 0 ms ${{ steps.zero.outcome }} / faults ${{ steps.faults.outcome }}' >> "$GITHUB_STEP_SUMMARY"
           echo 'プロセス起動から終了までを計測。ジョブ全体、キュー、Runner 準備、依存取得、ビルドは未計測。' >> "$GITHUB_STEP_SUMMARY"
           if test -f artifacts/latest/summary.json; then node lib/ci.cjs; fi
       - uses: actions/upload-artifact@v6
         if: always() && github.event_name == 'workflow_dispatch'
         with:
-          name: e2e-doctor
+          name: e2e-analyzer
           path: |
             artifacts/export/index.html
             artifacts/export/summary.json
