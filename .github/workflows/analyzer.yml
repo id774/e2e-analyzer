@@ -1,3 +1,15 @@
+# analyzer.yml: Continuous integration workflow.
+#
+# Description:
+# Checks pull requests and runs the benchmark and fault verification on
+# request.
+#
+# Author: Masahiro Eguchi
+# Author: id774 (More info: https://id774.net)
+# Source Code: https://github.com/id774/e2e-analyzer
+# License: The MIT License.
+# Contact: idnanashi@gmail.com
+
 name: E2E Analyzer
 on:
   pull_request:
@@ -46,7 +58,7 @@ jobs:
         run: |
           echo '### E2E Analyzer' >> "$GITHUB_STEP_SUMMARY"
           echo 'lean ${{ steps.lean.outcome }} / benchmark ${{ steps.bench.outcome }} / 0 ms ${{ steps.zero.outcome }} / faults ${{ steps.faults.outcome }}' >> "$GITHUB_STEP_SUMMARY"
-          echo 'プロセス起動から終了までを計測。ジョブ全体、キュー、Runner 準備、依存取得、ビルドは未計測。' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Times cover process start to exit. The whole job, queueing, runner setup, dependency installation, and builds are not measured.' >> "$GITHUB_STEP_SUMMARY"
           if test -f artifacts/latest/summary.json; then node lib/ci.cjs; fi
       - uses: actions/upload-artifact@v6
         if: always() && github.event_name == 'workflow_dispatch'

@@ -1,3 +1,26 @@
+// server.cjs: Local sample shop for the bundled benchmark.
+//
+// Description:
+// Serves a fictional coffee bean shop on the loopback interface, injects the
+// fault named by BUG, delays each POST by LATENCY_MS, and keeps sessions and
+// snapshots in memory only.
+//
+// Usage:
+// node app/server.cjs
+//
+// Requirements:
+// Node.js 22 or newer.
+//
+// Author: Masahiro Eguchi
+// Author: id774 (More info: https://id774.net)
+// Source Code: https://github.com/id774/e2e-analyzer
+// License: The MIT License.
+// Contact: idnanashi@gmail.com
+//
+// Version History:
+// v1.0 2026-12-28
+//      Initial release.
+
 'use strict';
 
 const http = require('node:http');
@@ -11,25 +34,25 @@ function form(action, label, fields = '') {
 }
 
 function cartText(session) {
-  return `<p>珈琲豆 <span data-testid="quantity">${session.quantity}</span> 袋</p>`;
+  return `<p>Bags of coffee beans: <span data-testid="quantity">${session.quantity}</span></p>`;
 }
 
 function orderCount(session) {
-  return `<p>注文 <span data-testid="count">${session.orders.length}</span> 件</p>`;
+  return `<p>Orders: <span data-testid="count">${session.orders.length}</span></p>`;
 }
 
 function checkout(session) {
   return `<section data-testid="checkout">
-    <h2>購入手続き</h2>
-    <p>会員 <span data-testid="member">${session.member}</span> ・
-    配送先 <span data-testid="destination">${session.address}</span></p>
+    <h2>Checkout</h2>
+    <p>Member: <span data-testid="member">${session.member}</span> ·
+    Shipping to: <span data-testid="destination">${session.address}</span></p>
     ${cartText(session)}${orderCount(session)}
-    ${form('order', '注文確定', `
-      <label>数量 <select name="qty" data-testid="qty"><option>1</option><option>2</option></select></label>
-      <label>割引コード <input name="code" data-testid="code"></label>
-      <label>支払い <select name="payment" data-testid="payment">
-        <option value="card">カード</option><option value="cod">代引</option>
-        <option value="decline">拒否カード</option>
+    ${form('order', 'Place order', `
+      <label>Quantity <select name="qty" data-testid="qty"><option>1</option><option>2</option></select></label>
+      <label>Discount code <input name="code" data-testid="code"></label>
+      <label>Payment <select name="payment" data-testid="payment">
+        <option value="card">Card</option><option value="cod">Cash on delivery</option>
+        <option value="decline">Declined card</option>
       </select></label>`)}
   </section>`;
 }
@@ -49,8 +72,8 @@ function purchase(session, fields, bug) {
     session.orders.push({ total });
     if (bug === 'duplicate') session.orders.push({ total });
   }
-  return `<h2 data-testid="status">${accepted ? '完了' : '失敗'}</h2>
-    <p>${accepted ? '注文額' : '見積額'} <span data-testid="total">${total}</span> 円</p>
+  return `<h2 data-testid="status">${accepted ? 'completed' : 'failed'}</h2>
+    <p>${accepted ? 'Order total' : 'Estimated total'}: <span data-testid="total">${total}</span> JPY</p>
     ${orderCount(session)}`;
 }
 
@@ -69,11 +92,11 @@ function createServer({ bug = process.env.BUG ?? 'none', latencyMs = Number(proc
     }
     function html(body) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(`<!doctype html><html lang="ja"><meta charset="utf-8"><title>珈琲豆のお店</title>
+      res.end(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Coffee Bean Shop</title>
         <style>body{max-width:38rem;margin:4rem auto;font:18px system-ui;color:#28392f}
         label{display:block;margin:1rem 0}button,input,select{font:inherit;padding:.45rem}
         button{background:#275642;color:white;border:0;border-radius:.35rem}</style>
-        <main><h1>珈琲豆のお店</h1>${body}</main></html>`);
+        <main><h1>Coffee Bean Shop</h1>${body}</main></html>`);
     }
     function startSession(state) {
       const id = randomUUID();
@@ -88,7 +111,7 @@ function createServer({ bug = process.env.BUG ?? 'none', latencyMs = Number(proc
     const sid = req.headers.cookie?.match(/(?:^|;\s*)sid=([^;]+)/)?.[1];
     const session = sessions.get(sid);
     const route = `${req.method} ${req.url}`;
-    if (route === 'GET /') return html(form('login', 'demo でログイン'));
+    if (route === 'GET /') return html(form('login', 'Log in as demo'));
     if (route === 'GET /state' && session) return json(200, session);
     if (route === 'GET /checkout' && session?.stage === 'checkout') return html(checkout(session));
 
@@ -129,15 +152,15 @@ function createServer({ bug = process.env.BUG ?? 'none', latencyMs = Number(proc
     if (latencyMs) await delay(latencyMs);
     if (route === 'POST /login') {
       startSession({ stage: 'product', member: 'demo', quantity: 0, address: null, orders: [] });
-      return html(`<p>珈琲豆 1袋 1,000円</p>${form('cart', 'カートに入れる')}`);
+      return html(`<p>Coffee beans, 1,000 JPY per bag</p>${form('cart', 'Add to cart')}`);
     }
     if (route === 'POST /cart' && session?.stage === 'product') {
       session.stage = 'cart';
       session.quantity = bug === 'cart' ? 2 : 1;
-      return html(cartText(session) + form('address', '配送先を我孫子に確定'));
+      return html(cartText(session) + form('address', 'Ship to Abiko'));
     }
     if (route === 'POST /address' && session?.stage === 'cart') {
-      session.address = '我孫子';
+      session.address = 'Abiko';
       session.stage = 'checkout';
       res.writeHead(303, { Location: '/checkout' });
       return res.end();

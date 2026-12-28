@@ -1,10 +1,33 @@
 #!/usr/bin/env node
+// cli.cjs: Command line interface for timing analysis and benchmarks.
+//
+// Description:
+// Analyzes recorded runs and runs the demo, the benchmark, and the fault
+// verification of the bundled sample.
+//
+// Usage:
+// node cli.cjs analyze --input <dir|report.json> --out <dir>
+// node cli.cjs demo|bench|faults [options]
+//
+// Requirements:
+// Node.js 22 or newer. demo, bench, and faults also need npm ci and Chromium.
+//
+// Author: Masahiro Eguchi
+// Author: id774 (More info: https://id774.net)
+// Source Code: https://github.com/id774/e2e-analyzer
+// License: The MIT License.
+// Contact: idnanashi@gmail.com
+//
+// Version History:
+// v1.0 2026-12-28
+//      Initial release.
+
 const { parseArgs } = require('node:util');
 const { measure } = require('./lib/measure.cjs');
 
 function number(value, min, max) {
   if (!/^\d+$/.test(value) || Number(value) < min || Number(value) > max)
-    throw Error('整数を指定してください (' + min + '〜' + max + ')');
+    throw Error('Enter an integer from ' + min + ' to ' + max + '.');
   return Number(value);
 }
 
@@ -15,7 +38,7 @@ async function main([mode, ...args]) {
     ? ['warmup', 'runs', 'workers', 'latency-ms'] : ['workers', 'latency-ms'];
   const { values } = parseArgs({ args, options: Object.fromEntries(keys.map(k => [k, { type: 'string' }])) });
   if (mode === 'analyze') {
-    if (!values.input) throw Error('--input が必要です');
+    if (!values.input) throw Error('--input is required.');
     return require('./lib/output.cjs').diagnose(values.input, values.out ?? 'artifacts/diagnosis');
   }
   const dir = await measure({

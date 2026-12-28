@@ -1,3 +1,14 @@
+// playwright.config.cjs: Playwright configuration of the bundled sample.
+//
+// Description:
+// Defines the slow, lean, and fork projects and selects the reporter.
+//
+// Author: Masahiro Eguchi
+// Author: id774 (More info: https://id774.net)
+// Source Code: https://github.com/id774/e2e-analyzer
+// License: The MIT License.
+// Contact: idnanashi@gmail.com
+
 const { defineConfig } = require('@playwright/test');
 module.exports = defineConfig({
   testDir: './tests',

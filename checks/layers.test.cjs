@@ -1,3 +1,24 @@
+// layers.test.cjs: Tests of the layer decisions.
+//
+// Description:
+// Verifies the local rules and the handling of simulated API responses.
+//
+// Usage:
+// npm run check
+//
+// Requirements:
+// Node.js 22 or newer, and the dependencies installed by npm ci.
+//
+// Author: Masahiro Eguchi
+// Author: id774 (More info: https://id774.net)
+// Source Code: https://github.com/id774/e2e-analyzer
+// License: The MIT License.
+// Contact: idnanashi@gmail.com
+//
+// Version History:
+// v1.0 2026-12-28
+//      Initial release.
+
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');

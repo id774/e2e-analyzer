@@ -1,149 +1,244 @@
 # E2E Analyzer
 
-Playwright のテストコードと実行結果を読み、テストを遅くしている箇所と、最初に見る失敗を根拠つきで示します。診断中にテストコードを書き換えたり、テストを実行したりしません。
+E2E Analyzer is a local diagnostic tool for Playwright end-to-end tests. It
+reads test source and recorded results, points at the places that make a suite
+slow or fragile, and shows the failure to look at first, together with the
+evidence for each finding.
 
-診断の入口は2つあります。テストを実行せずに調べるなら `npx e2e-analyzer`、フックや操作ごとの時間まで測るなら専用 Reporter と `cli.cjs analyze` を使います。npm のパッケージに入っているのは前者だけです。
+## Contents
 
-## テストコードとレポートを調べる
+- [Overview](#overview)
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Limitations](#limitations)
+- [Tests](#tests)
+- [Repository structure](#repository-structure)
+- [Documents](#documents)
+- [Primary Branch](#primary-branch)
+- [License](#license)
 
-Node.js 22 以上が必要です。診断したいプロジェクトのルートで実行します。
+## Overview
 
-```sh
-npx e2e-analyzer --no-report
-```
+There are two ways to diagnose a suite.
 
-別の場所にあるプロジェクトは、`npx e2e-analyzer ../my-app` のように引数で渡します。CI で使うなら、バージョンを固定して開発用の依存に入れてください。
+- The **`e2e-analyzer` command** reads test source and, when one is available, a
+  Playwright JSON report. It does not run the tests.
+- The **timing analysis** measures hooks and individual operations. You run your
+  tests with the reporter in [`lib/reporter.cjs`](lib/reporter.cjs) and pass the
+  recorded file to `cli.cjs analyze`.
 
-```sh
-npm install --save-dev --save-exact e2e-analyzer
-```
+The npm package contains only the `e2e-analyzer` command. The reporter and
+`cli.cjs analyze` are used from a clone of this repository, and they do not need
+`npm ci`.
 
-`waitForTimeout`、`networkidle`、`force: true`、`.only`、直列実行、スキップの場所を、ファイル名と行番号で示します。設定ファイルやテストは実行しません。
+Neither way edits, skips, or reorders your tests.
 
-Playwright の JSON レポートがあれば、失敗のまとまりと遅いテストの上位5件も示します。`--out` をつけると `e2e-analyzer.html` と `e2e-analyzer.json` を書き出し、同名のファイルは置き換えます。
+The repository also contains a small checkout benchmark. It measures how much
+time fixed waits and repeated steps take in a fictional shop, and it verifies
+that a faster setup still detects injected faults.
 
-```sh
-npx playwright test --reporter=json > results.json
-npx e2e-analyzer --input results.json --out artifacts/diagnosis
-```
+This repository is a fork of `ma-eguchi/e2e-analyzer`. The `e2e-analyzer`
+package on npm is published from that repository, not from this one.
 
-1行目はテストを実行してレポートを作るコマンドです。すでに JSON レポートがあれば、2行目だけで調べられます。下で説明する専用 Reporter の `analyzer-report.json` も渡せます。
+## Features
 
-| オプション | 動作 |
+The source scan reports the file and line of each of these patterns.
+
+| Rule | What it finds |
 |---|---|
-| `--input FILE` | 読み込む JSON レポートを指定する |
-| `--no-report` | レポートを自動で探さず、テストコードだけを調べる |
-| `--out DIR` | HTML と JSON を書き出す |
-| `--json` | 全件を JSON で標準出力に出す |
-| `--fail-on none\|error\|warning` | 指定した段階以上の指摘があれば終了コード1にする。既定は `none` |
-| `--layers preview\|openai` | 検査項目を単体、結合、E2E のどこに置くかの案を出す |
+| `fixed-wait` | A call to `waitForTimeout` |
+| `focused-test` | A test or suite marked with `.only` |
+| `forced-action` | An action that uses `force: true` |
+| `network-idle` | A wait for `networkidle` |
+| `serial-suite` | A suite that is set to run serially |
+| `skipped-test` | A test or suite that is declared as skipped |
 
-終了コードは、完了なら0、`--fail-on` に達したら1、引数や入出力のエラーなら2です。
+With a Playwright JSON report, the command also groups failures that share a
+symptom and lists the five slowest tests. With `--layers`, it suggests whether
+each assertion belongs in a unit, integration, or end-to-end test.
 
-### コードから分かる範囲
+The timing analysis finds the following from a recorded run.
 
-- 示すのは指摘の場所で、実行回数や短縮できる時間ではありません。ループや複数のプロジェクトで何度実行されたかは、レポートで確かめてください。
-- 動的に組み立てた設定、独自のファイル名、別ファイルのヘルパーは追い切れません。範囲が不確かな設定には警告を出します。
-- 失敗は、症状と、ロケーターまたは発生箇所が同じものをまとめます。同じまとまりでも、原因は別かもしれません。
-- 出力にはファイルのパスとプロジェクト名が入ります。共有前に確認してください。
-- `--layers openai` は実験機能です。`OPENAI_API_KEY` を使って検査の種類と操作の分類ラベルを OpenAI に送り、料金がかかる場合があります。模擬応答でしか試していません。`preview` と通常の診断は、外部に何も送りません。
-
-## フックと操作の時間まで測る
-
-専用 Reporter で記録すると、次のことが分かります。
-
-| 見つけるもの | 示す内容 |
+| Finding | What it shows |
 |---|---|
-| 固定待ち（`waitForTimeout`） | ファイルと行、回数、実測時間 |
-| 共通の前処理（`beforeEach`） | ファイルと行、件数、待ちと fixture の準備を除く時間 |
-| 共通の先頭操作（`test.step`） | 操作名の並び、件数、待ちを除く時間 |
-| 遅いテスト | リトライを含む試行合計の上位5件 |
+| Fixed waits | The call site, the number of calls, and the measured time |
+| Shared setup hooks | The location of a `beforeEach` hook, the number of tests that ran it, and its time without waits and fixtures |
+| Shared opening steps | The sequence of `test.step` names, the number of tests that share it, and its time without waits |
+| Slow tests | The five slowest tests, including retries |
 
-それぞれに推奨変更と、変更前に確かめる副作用を添えます。変更後も不具合を検出できるかどうかは自動では判定しません。
+Each finding in the timing analysis comes with a recommended change and the side
+effects to check before you make it.
 
-専用 Reporter は npm のパッケージに入っていないので、clone して使います。`npm ci` は不要です。
+## Requirements
 
-```sh
-git clone https://github.com/ma-eguchi/e2e-analyzer.git ~/e2e-analyzer
-```
+- Node.js 22 or newer, and npm.
+- Chromium, only for the bundled benchmark and browser tests.
+- macOS or Linux for the benchmark. It uses a symbolic link to refer to the
+  latest result.
 
-診断したいプロジェクトで、専用 Reporter をつけてテストを実行します。
+## Installation
 
-```sh
-npx playwright test --reporter=list,$HOME/e2e-analyzer/lib/reporter.cjs
-node ~/e2e-analyzer/cli.cjs analyze --input analyzer-report.json --out analyzer-result
-```
-
-`analyzer-result/index.html` をブラウザで開きます。同じ内容が `summary.json` にも入ります。出力先の2ファイルは再生成時に置き換わります。
-
-`analyzer-report.json` の出力先は環境変数 `E2E_ANALYZER_REPORT` か、設定ファイルの `reporter: [['/path/to/e2e-analyzer/lib/reporter.cjs', { outputFile: 'out/report.json' }]]` で変えられます。
-
-`analyzer-report.json` にはステップ名がそのまま残り、`fill` の入力値を含む場合があります。共有やコミットの前に確認してください。
-
-### 記録から分かる範囲
-
-- Playwright 標準の JSON も `--input` に渡せます。ただし API 呼び出しとフックが記録されないため、固定待ちと `beforeEach` は未計測になります。
-- 固定待ちの指定値は Playwright の記録に含まれないため、実測平均を表示します。`test.step('waitForTimeout(400)', ...)` のように名前に書いた場合だけ指定値も表示します。
-- 共通の先頭操作は `test.step` のトップレベルの名前で比べ、各テストの最後の操作は本体とみなして除きます。途中で分かれるテストがあれば、合計時間が最も長い並びから順に示します。
-- 名前や位置が同じでも、再利用して安全とは限りません。入力と状態の独立性を確認してください。
-
-## 同梱のベンチマーク
-
-固定待ちと共通操作が占める時間を、ローカルの架空の購入テストで別々に計測します。短縮しても仕込んだ不具合を検出できるかも確かめます。外部サービスや認証情報は不要です。
-
-### デモを動かす
-
-npm と Chromium を使います。macOS と Linux を想定し、最新結果の参照にシンボリックリンクを使います。
+To use the version in this repository, clone it and install its dependencies.
 
 ```sh
+git clone https://github.com/id774/e2e-analyzer.git
+cd e2e-analyzer
 npm ci
+```
+
+`npx e2e-analyzer` runs the package published on npm from
+`ma-eguchi/e2e-analyzer` instead of this version. The published version 0.1.0
+does not include the corrections to the diagnosis in version 0.1.1, which are
+listed in [doc/VERSIONS](doc/VERSIONS).
+
+## Usage
+
+### Scan a project
+
+Run the command from the clone and pass the directory of the project that you
+want to inspect.
+
+```sh
+node bin/e2e-analyzer.cjs ../my-app
+```
+
+If you already have a Playwright JSON report, pass it with `--input`. Use
+`--out` to save the result as `e2e-analyzer.html` and `e2e-analyzer.json`.
+Existing files with those names are replaced.
+
+```sh
+node bin/e2e-analyzer.cjs ../my-app --input ../my-app/results.json --out ../my-app/diagnosis
+```
+
+| Option | Effect |
+|---|---|
+| `--input FILE` | Analyze this Playwright JSON report in addition to the source |
+| `--no-report` | Disable automatic report discovery |
+| `--out DIR` | Write `e2e-analyzer.html` and `e2e-analyzer.json` |
+| `--layers MODE` | Suggest test layers with `preview` (local rules) or `openai` (sends matcher and signal labels to OpenAI) |
+| `--json` | Print the complete JSON summary to standard output |
+| `--fail-on LEVEL` | Select the threshold for exit code 1: `none` (default), `error`, or `warning` |
+| `-h`, `--help` | Show the help text |
+| `-v`, `--version` | Show the version |
+
+Paths are relative to the working directory. The exit code is 0 when the scan is
+completed, 1 when there are findings at the selected threshold, and 2 when the
+input or usage is invalid. See [doc/CONFIGURATION.md](doc/CONFIGURATION.md) for
+the details.
+
+`--layers openai` is experimental. It uses `OPENAI_API_KEY`, sends only matcher
+names and labels that classify the operations to OpenAI, and may incur charges.
+It has been tested only with simulated responses. `--layers preview` and an
+ordinary scan do not send anything to an external service.
+
+### Measure hooks and operations
+
+Run the tests of your project with the reporter, and then analyze the file that
+it records. Run both commands in the directory of your project. This example
+assumes that the clone is next to it.
+
+```sh
+npx playwright test --reporter=list,../e2e-analyzer/lib/reporter.cjs
+node ../e2e-analyzer/cli.cjs analyze --input analyzer-report.json --out analyzer-result
+```
+
+Open `analyzer-result/index.html` in a browser. The same data is in
+`analyzer-result/summary.json`.
+
+### Run the bundled benchmark
+
+```sh
 npx playwright install chromium
-npm run check
 npm run demo
 ```
 
-Linux でシステム依存も必要な場合は `npx playwright install --with-deps chromium` を使います。デモの出力は [artifacts/latest/index.html](artifacts/latest/index.html) と同じ場所の `summary.json` です。HTML はオフラインで読めます。デモは各方式1回の参考値で、故障試験は未実施です。
+The demo runs each of the three methods once and writes the result to
+`index.html` and `summary.json` in `artifacts/latest`.
 
-### 実験台
+| Method | Setup of each test |
+|---|---|
+| `slow` | Operates the pages every time and adds a fixed wait after each shared operation |
+| `lean` | Operates the pages every time and waits for the expected state |
+| `fork` | Prepares the state once for each worker and restores a copy of it for every case except C01 |
 
-`node app/server.cjs` で http://127.0.0.1:4173 を開けます。Ctrl+C で終了すると注文と保存状態は消えます。テストでは各ワーカー専用のランダムなポートが自動的に割り当てられます。
+The main comparison is between `lean` and `fork`. See the
+[development guide](doc/DEVELOPMENT.md) for the full measurement and the fault
+verification.
+
+## Limitations
+
+- Static findings show locations in the source, not how many times the code
+  runs or how much time a change would save.
+- Settings that are built dynamically and custom helpers in other files cannot
+  be followed completely. The command prints a warning when the selection of
+  files is uncertain.
+- Failures with the same symptom can have different causes.
+- The output contains file paths and project names. A file recorded by the
+  reporter also keeps step names, which can include the values passed to `fill`.
+  Review these files before you share or commit them.
+- The analyzer does not judge whether a changed suite still detects defects.
+- The benchmark is a local experiment with a small sample. Its results cannot be
+  converted into the speed or cost of a real service.
+- Benchmark results recorded with version 0.1.0 or earlier cannot be compared or
+  analyzed again with this version.
+
+## Tests
 
 ```sh
-npx playwright test --list
-npm run e2e
-npx playwright test --project lean
-BUG=coupon npx playwright test --project lean --grep ' C02$'
+npm run check
+npm run check:package
 ```
 
-最後のコマンドは意図的に失敗します。`BUG` は `none`（既定）、`coupon`、`shipping`、`decline`、`duplicate`、`cart` から一つだけ選びます。`LATENCY_MS` はログイン、カート追加、配送先確定、注文の各 POST に加える時間で、既定は120です。期待値は [cases.cjs](cases.cjs) に固定しています。
+These commands test the analyzer and the contents of the npm package without a
+browser. With Chromium installed, `npm run e2e` runs the sample checkout tests
+and `npm run verify:faults` verifies that every method detects the injected
+faults. The [development guide](doc/DEVELOPMENT.md) explains when to use each
+command.
 
-### 計測と比較
+## Repository structure
 
-```sh
-npm run bench -- --warmup 1 --runs 5 --workers 1 --latency-ms 120
-npm run bench -- --warmup 0 --runs 1 --workers 1 --latency-ms 0
-npm run verify:faults
-npm run analyze -- --input artifacts/latest --out artifacts/diagnosis
+```text
+bin/                  Entry point of the e2e-analyzer command
+lib/                  Analysis, measurement, reports, reporter, and fixtures
+cli.cjs               Command line for timing analysis and benchmarks
+app/                  Local sample shop
+cases.cjs             Expected results of the sample cases
+tests/                Playwright tests of the sample shop
+checks/               Tests and checks of the analyzer itself
+doc/                  Specifications, guides, policy, license, and history
+.github/workflows/    Continuous integration
+playwright.config.cjs Playwright configuration of the bundled sample
 ```
 
-| 方式 | 準備 | 連続して購入まで操作 |
-|---|---|---|
-| slow | 毎回 UI、共通の3操作後に各400ms待機 | 12件 |
-| lean | 毎回 UI、表示状態と期待値を確認 | 12件 |
-| fork | ワーカーごとに UI で準備。C01 は通し、残りは独立セッションに復元 | 1件 |
+## Documents
 
-主比較は lean → fork です。slow → lean は意図的な固定待ち36回（指定合計14.4秒）を除く別の実験です。全方式で新規 BrowserContext と同一の購入・検査処理を使います。fork は配送先確定後のメモリ内の会員状態を複製します。DB、ブラウザのメモリや履歴、処理中の通信には対応しません。期限切れや画面間の引き継ぎに依存する問題を見逃し得るため、lean を全経路の対照として維持します。
+| Document | Role |
+|---|---|
+| [doc/GETTING_STARTED.md](doc/GETTING_STARTED.md) | First steps from a clone to the demo report |
+| [doc/USER_GUIDE.md](doc/USER_GUIDE.md) | Diagnosing your own project and reading the results |
+| [doc/CONFIGURATION.md](doc/CONFIGURATION.md) | Options, environment variables, defaults, and exit codes |
+| [doc/REQUIREMENTS.md](doc/REQUIREMENTS.md) | Purpose, scope, and required behavior |
+| [doc/BASIC_DESIGN.md](doc/BASIC_DESIGN.md) | Components, data flow, and invariants |
+| [doc/DETAILED_DESIGN.md](doc/DETAILED_DESIGN.md) | File selection, rules, verdicts, statistics, and output formats |
+| [doc/DEVELOPMENT.md](doc/DEVELOPMENT.md) | Development setup, checks, and release records |
+| [doc/POLICY.md](doc/POLICY.md) | Implementation and maintenance rules |
+| [doc/LICENSE.md](doc/LICENSE.md) | License terms and copyright holders |
+| [doc/VERSIONS](doc/VERSIONS) | Version history of the repository |
 
-各方式を新規プロセスで逐次実行し、本計測の先頭を slow、lean、fork と循環させます。親の単調時計でプロセス起動直前から終了までを測ります。ブラウザ、サーバー、保存と復元、後処理を含み、依存取得や比較レポート作成は除外します。予熱と故障試験も集計対象外です。短縮秒数は基準中央値から変更後中央値を引いた値で、短縮率はこれを基準中央値で割ります。失敗・欠測があると比較を保留します。
+## Primary Branch
 
-`verify:faults` は全方式で正常12件を確認し、故障ごとに新規プロセスで代表1件を実行します。ID、検査名、期待値、実測値、段階の全一致を要求します。対象成功は見逃し、無関係な失敗は実行エラーです。fork の cart は準備時に検出します。正常36件と故障15組の全てが揃うとコマンドが成功します。
+This repository uses `master` as its primary branch name.
 
-実行別の `artifacts/<run-id>/` に条件と順序を含む `run.json`、`raw/`、関連する実行IDを示す `refs.json`、集計とHTMLが残ります。`latest` は最新の実行を指します。別条件の故障検証は区別して表示します。過去の結果は移動せず、比較をリセットするには `artifacts` を別名に変更してください。
+The name is used solely as a technical identifier, following the long-standing
+convention historically used by Git. It does not express or imply any
+association with racism, slavery, discrimination, or any political or social
+ideology.
 
-## GitHub Actions
+## License
 
-PR では依存取得、ブラウザ不要の検査、Chromium の準備、lean 全件を実行します。Actions → E2E Analyzer → Run workflow では120msの反復、0msの参考計測、故障検証を同じジョブで順番に実行します。集計 JSON と HTML だけを5日間保存します。ジョブ全体の時間や費用はこのベンチマークでは測れません。
-
-## ライセンス
-
-[MIT](LICENSE)
+This repository is licensed under the
+[MIT License](https://opensource.org/license/mit).
+For full details, please refer to [doc/LICENSE.md](doc/LICENSE.md). See also
+[LICENSE](LICENSE) for the complete license text.
