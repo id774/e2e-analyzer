@@ -1,6 +1,6 @@
 {
   "name": "e2e-analyzer",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Inspect Playwright test suites and JSON reports locally, without running tests or loading project code.",
   "keywords": [
     "playwright",
@@ -29,6 +29,7 @@
     "bin/e2e-analyzer.cjs",
     "lib/scan.cjs",
     "lib/scan-report.cjs",
+    "lib/baseline.cjs",
     "lib/project.cjs",
     "lib/inspect-source.cjs",
     "lib/inspect-results.cjs",

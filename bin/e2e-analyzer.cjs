@@ -2,7 +2,8 @@
 // e2e-analyzer.cjs: Entry point of the e2e-analyzer command.
 //
 // Description:
-// Passes the command line arguments to the source and report scan.
+// Passes the command line arguments to the source and report scan, and reports
+// a missing parser.
 //
 // Usage:
 // node bin/e2e-analyzer.cjs [directory] [options]
@@ -17,8 +18,18 @@
 // Contact: idnanashi@gmail.com
 //
 // Version History:
+// v1.1 2026-12-29
+//      Return exit code 2 with an instruction when the parser is missing.
 // v1.0 2026-12-28
 //      Initial release.
 
 'use strict';
-require('../lib/scan.cjs').run(process.argv.slice(2));
+let command;
+try { command = require('../lib/scan.cjs'); }
+catch (err) {
+  // Only a missing parser has a known remedy. Any other failure to load is a defect.
+  if (err.code !== 'MODULE_NOT_FOUND' || !err.message.startsWith("Cannot find module '@babel/parser'")) throw err;
+  process.exitCode = 2;
+  console.error('E2E Analyzer: @babel/parser is not installed. Run npm ci --omit=dev in the directory of E2E Analyzer.');
+}
+command?.run(process.argv.slice(2));
