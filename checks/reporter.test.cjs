@@ -1,3 +1,24 @@
+// reporter.test.cjs: Tests of the reporter.
+//
+// Description:
+// Verifies what lib/reporter.cjs records for attempts, steps, and errors.
+//
+// Usage:
+// npm run check
+//
+// Requirements:
+// Node.js 22 or newer, and the dependencies installed by npm ci.
+//
+// Author: Masahiro Eguchi
+// Author: id774 (More info: https://id774.net)
+// Source Code: https://github.com/id774/e2e-analyzer
+// License: The MIT License.
+// Contact: idnanashi@gmail.com
+//
+// Version History:
+// v1.0 2026-12-28
+//      Initial release.
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -7,7 +28,7 @@ const Reporter = require('../lib/reporter.cjs');
 const { analyze } = require('../lib/analyze.cjs');
 const { inspectResults } = require('../lib/inspect-results.cjs');
 
-test('リトライは同じテストの試行としてまとめ、環境変数なしでも出力する', t => {
+test('retries are grouped as attempts of one test, and output needs no environment variable', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'analyzer-'));
   const saved = process.env.E2E_ANALYZER_REPORT;
   delete process.env.E2E_ANALYZER_REPORT;

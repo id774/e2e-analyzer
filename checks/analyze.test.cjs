@@ -1,3 +1,24 @@
+// analyze.test.cjs: Tests of the timing analysis.
+//
+// Description:
+// Verifies the findings and errors of lib/analyze.cjs.
+//
+// Usage:
+// npm run check
+//
+// Requirements:
+// Node.js 22 or newer, and the dependencies installed by npm ci.
+//
+// Author: Masahiro Eguchi
+// Author: id774 (More info: https://id774.net)
+// Source Code: https://github.com/id774/e2e-analyzer
+// License: The MIT License.
+// Contact: idnanashi@gmail.com
+//
+// Version History:
+// v1.0 2026-12-28
+//      Initial release.
+
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -116,9 +137,9 @@ test('the first failure names the call that was waiting when the test timed out'
 test('reject missing or duplicate data, allow a spec to run in two projects', () => {
   const example = spec('a', result([]));
   assert.throws(() => analyze({}), /suites/);
-  assert.throws(() => analyze(report()), /対象/);
+  assert.throws(() => analyze(report()), /no tests to analyze/);
   assert.throws(() => analyze(report({ tests: [{}] })), /results/);
-  assert.throws(() => analyze(report(example, example)), /重複/);
+  assert.throws(() => analyze(report(example, example)), /duplicate spec ID/);
   example.tests.push({ ...example.tests[0], projectName: 'another' });
   assert.equal(analyze(report(example)).tests, 2);
 });
@@ -166,6 +187,6 @@ test('report beforeEach shared by plain tests without test.step, but not beforeA
   const data = analyze(report(plain('one'), plain('two')));
   assert.deepEqual(data.sharedHooks, [{ project: 'small', file: 'tests/a.spec.js', line: 3, column: 1, count: 2, durationMs: 20 }]);
   assert.equal(data.waits.count, 2);
-  assert.match(data.findings[1].evidence, /a\.spec\.js:3 の前処理を 2 件/);
+  assert.match(data.findings[1].evidence, /a\.spec\.js:3 ran for 2 tests/);
   assert.deepEqual(analyze(report(plain('one'))).sharedHooks, []);
 });

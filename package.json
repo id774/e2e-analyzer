@@ -1,6 +1,6 @@
 {
   "name": "e2e-analyzer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Inspect Playwright test suites and JSON reports locally, without running tests or loading project code.",
   "keywords": [
     "playwright",
@@ -11,14 +11,14 @@
   ],
   "license": "MIT",
   "author": "Masahiro Eguchi",
+  "contributors": [
+    "id774 (https://id774.net)"
+  ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ma-eguchi/e2e-analyzer.git"
+    "url": "git+https://github.com/id774/e2e-analyzer.git"
   },
-  "homepage": "https://github.com/ma-eguchi/e2e-analyzer#readme",
-  "bugs": {
-    "url": "https://github.com/ma-eguchi/e2e-analyzer/issues"
-  },
+  "homepage": "https://github.com/id774/e2e-analyzer#readme",
   "publishConfig": {
     "access": "public"
   },

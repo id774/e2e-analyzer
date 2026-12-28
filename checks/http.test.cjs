@@ -1,3 +1,24 @@
+// http.test.cjs: Tests of the sample shop server.
+//
+// Description:
+// Verifies state snapshots, restores, and the rejection of invalid requests.
+//
+// Usage:
+// npm run check
+//
+// Requirements:
+// Node.js 22 or newer, and the dependencies installed by npm ci.
+//
+// Author: Masahiro Eguchi
+// Author: id774 (More info: https://id774.net)
+// Source Code: https://github.com/id774/e2e-analyzer
+// License: The MIT License.
+// Contact: idnanashi@gmail.com
+//
+// Version History:
+// v1.0 2026-12-28
+//      Initial release.
+
 'use strict';
 
 const { test } = require('node:test');
@@ -37,13 +58,13 @@ async function prepare(client) {
   return JSON.stringify(await client('/snapshot'));
 }
 
-test('並行復元した会員の注文と元の状態、保存済み状態は互いに独立する', async t => {
+test('orders, original state, and saved state of members restored in parallel stay independent', async t => {
   const client = await start(t);
   const [source, a, b, untouched, later] = Array.from({ length: 5 }, client);
   const snapshot = await prepare(source);
   const initial = await source('/state');
   assert.deepEqual(initial, {
-    member: 'demo', quantity: 1, address: '我孫子', orders: [], stage: 'checkout',
+    member: 'demo', quantity: 1, address: 'Abiko', orders: [], stage: 'checkout',
   });
   await Promise.all([a, b, untouched].map(request => request('/restore', snapshot)));
   await Promise.all([
@@ -62,7 +83,7 @@ test('並行復元した会員の注文と元の状態、保存済み状態は�
   assert.deepEqual((await later('/state')).orders, []);
 });
 
-test('段階の間違い、既存会員への復元、不正なキー、別サーバーのキーを拒否する', async t => {
+test('rejects a wrong stage, a restore onto a member, an invalid key, and a key from another server', async t => {
   const client = await start(t);
   const shopper = client();
   await shopper('/login');
@@ -83,7 +104,7 @@ test('段階の間違い、既存会員への復元、不正なキー、別サ�
   await other()('/restore', snapshot, 404);
 });
 
-test('未定義の故障や複数の故障、負の遅延を拒否する', () => {
+test('rejects an unknown fault, multiple faults, and a negative latency', () => {
   assert.throws(() => createServer({ bug: 'cart,shipping' }), /BUG/);
   assert.throws(() => createServer({ latencyMs: -1, bug: 'none' }), /LATENCY_MS/);
 });
