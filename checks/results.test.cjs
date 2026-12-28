@@ -16,16 +16,21 @@
 // Contact: idnanashi@gmail.com
 //
 // Version History:
+// v1.1 2026-12-29
+//      Verify that a deleted run does not withhold the result of the others.
 // v1.0 2026-12-28
 //      Initial release.
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { difference, stats, verdict } = require('../lib/results.cjs');
 const { schedule } = require('../lib/measure.cjs');
 const { render } = require('../lib/report.cjs');
 const { analyze } = require('../lib/analyze.cjs');
-const { compatible } = require('../lib/output.cjs');
+const { compatible, diagnose, publish } = require('../lib/output.cjs');
 
 test('median, spread, missing values, negative savings, and division by zero', () => {
   assert.deepEqual(stats([20, 40, 10, 30, 100]), { n: 5, min: 10, max: 100, median: 30 });
@@ -88,4 +93,32 @@ test('a fixed wait with no configured value shows the measured average', () => {
   const html = render({ diagnosis: analyze(report) });
   assert.match(html, /Measured average: 0\.302 s/);
   assert.doesNotMatch(html, /Configured total/);
+});
+
+test('runs that were deleted are left out of the combined result', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'analyzer-'));
+  t.after(() => fs.rmSync(root, { recursive: true }));
+  t.mock.method(console, 'log', () => {});
+  const dir = path.join(root, 'new'), out = path.join(root, 'out');
+  const write = (name, data) => {
+    fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+    fs.writeFileSync(path.join(root, name), JSON.stringify(data));
+  };
+  const saved = name => JSON.parse(fs.readFileSync(path.join(root, name), 'utf8'));
+  write('old/refs.json', { benchmark: 'gone', zero: 'old' });
+  write('old/run.json', { id: 'old', options: { mode: 'bench', latencyMs: 0, workers: 1 }, environment: {}, entries: [] });
+  write('new/run.json', { id: 'new', options: { mode: 'faults', latencyMs: 120, workers: 1 }, environment: {}, entries: [] });
+  fs.symlinkSync('old', path.join(root, 'latest'), 'dir');
+  publish(dir);
+  assert.deepEqual(saved('new/refs.json'), { zero: 'old', validation: 'new' });
+  assert.equal(fs.readlinkSync(path.join(root, 'latest')), 'new');
+
+  fs.rmSync(path.join(root, 'old'), { recursive: true });
+  diagnose(dir, out);
+  assert.deepEqual(Object.keys(saved('out/summary.json')), ['validation']);
+  // The run itself is never left out.
+  fs.renameSync(dir, path.join(root, 'renamed'));
+  assert.throws(() => diagnose(path.join(root, 'renamed'), out), { code: 'ENOENT' });
+  write('renamed/refs.json', { validation: '../new' });
+  assert.throws(() => diagnose(path.join(root, 'renamed'), out), /Invalid run reference/);
 });

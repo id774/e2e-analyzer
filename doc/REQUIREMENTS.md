@@ -38,8 +38,10 @@ The intended users are developers who maintain Playwright tests.
 - Include the local files that the tests import, directly or through other
   files, without running them. Path aliases and workspace packages that provide
   test helpers are included.
-- Warn when the selection of files is uncertain, and never leave out a test file
-  silently when it imports code and does not belong to another test runner.
+- Warn when the selection of files is uncertain. In the selected test
+  directories, or anywhere in a Playwright project without a configuration,
+  never leave out a test file silently when it imports code and does not belong
+  to another test runner.
 
 ### Report summary
 

@@ -46,7 +46,8 @@ The directories to scan are determined as follows.
 
 - A literal `testDir` is resolved from the directory of the configuration file.
   An absolute path or a path outside the scanned directory is ignored with a
-  scope warning.
+  scope warning. A directory that is missing, that the scan skips, or that is
+  reached through a symbolic link also produces a scope warning.
 - A project without `testDir` uses the directory of the configuration file when
   the configuration sets no `testDir` of its own.
 - A configuration in which no literal `testDir` is found uses its own
@@ -79,29 +80,44 @@ The scan then decides whether the file belongs to Playwright.
 - Another file is accepted only when it contains a test declaration and is in a
   selected test directory or below a `package.json` that lists
   `@playwright/test` or `playwright` as a dependency.
+- In a project without any configuration file, a file below such a
+  `package.json` is also accepted when it imports any code, under the same
+  condition as in a selected test directory.
 - An accepted file with neither a test declaration nor a finding is not
   counted, but its imports are followed.
 
-An accepted file in a selected test directory that contains no recognized test
-and imports code produces a scope warning.
+An accepted file that contains no recognized test and imports code produces a
+scope warning when it is in a selected test directory or when the project has no
+configuration file. A configuration states which files belong to Playwright, so
+other files outside of its test directories produce no warning.
 
 A file that cannot be read or parsed is skipped. It produces a scope warning
 when its location indicates that it is a Playwright test.
 
 ### Test functions
 
-A test declaration is a call of a Playwright test function. The name `test` and
-functions that are derived from a known one with `extend` or `mergeTests` are
-recognized in every file. In a file that is in a selected test directory and
-imports no other test runner, these imported functions are recognized too,
-because Playwright runs every test file in that directory.
+A test declaration is a call of a Playwright test function. These functions are
+recognized in every file.
+
+- The name `test`, unless the file imports it from a module that is neither
+  Playwright nor a local fixture.
+- A function that is derived from a known one with `extend` or `mergeTests`,
+  also through several calls.
+- Another name that a variable declaration gives to a known function or to one
+  of its members, as in `const { describe } = test`.
+
+In a file that is in a selected test directory and imports no other test runner,
+these imported functions are recognized too, because Playwright runs every test
+file in that directory.
 
 - A function that is exported or imported under the name `test`, from any local
   file or package.
 - A function of any other name that is called outside of a test with a string or
-  template as its first argument and a function as its last argument. The same
-  applies to its members `only`, `skip`, `fixme`, `fail`, and `describe`. A name
-  that starts with `describe` is not treated as a test function.
+  template as its first argument and a function as its last argument. The last
+  argument can also be the name of a function that the file declares. The same
+  applies to its members `only`, `skip`, `fixme`, `fail`, and `describe`, and to
+  a function that is derived from it. A name that starts with `describe` is not
+  treated as a test function.
 
 `expect` is recognized under the same conditions as `test`.
 
@@ -173,10 +189,16 @@ The same applies to a target in `node_modules` and to a workspace package that
 leads only to build output. Settings that are inherited from an npm package are
 not read.
 
+The closest settings file produces its own scope warning when it cannot be read
+or parsed. The same applies when it inherits from a local file that is missing,
+outside the scanned directory, or otherwise not readable for the scan, unless
+`paths` is set by a file that overrides it.
+
 ### Missing tests
 
 The command ends with an error when it finds neither a usable test file nor a
-report.
+report. When it finds only files with a scope warning about an unrecognized
+test, it reports these warnings and the findings of the imported files instead.
 
 ### Report discovery
 
@@ -203,7 +225,7 @@ asks the user to select one with `--input`.
 |---|---|---|
 | `focused-test` | error | A Playwright test or suite call ends with `.only` |
 | `fixed-wait` | warning | `waitForTimeout` is called. A numeric literal is recorded as `ms` |
-| `forced-action` | warning | `force: true` is passed to `click`, `dblclick`, `tap`, `hover`, `fill`, `clear`, `check`, `uncheck`, `setChecked`, `selectOption`, `dragTo`, or `dragAndDrop` |
+| `forced-action` | warning | `force: true` is passed to `click`, `dblclick`, `tap`, `hover`, `fill`, `clear`, `check`, `uncheck`, `setChecked`, `selectOption`, `selectText`, `dragTo`, or `dragAndDrop` |
 | `network-idle` | warning | `waitForLoadState('networkidle')` is called, or `waitUntil: 'networkidle'` is passed to a navigation method |
 | `serial-suite` | info | `describe.serial` is used, or `describe.configure` sets the `serial` mode |
 | `skipped-test` | info | A test or suite is declared with `.skip` or `.fixme`. A conditional `test.skip` inside a test is not reported |
@@ -386,7 +408,8 @@ measured average.
 A `beforeEach` hook that ran for two or more tests of one project is listed
 with its position. Fixed waits and fixtures that were started inside the hook
 are subtracted from its time. `beforeAll` is not listed, because it already
-runs once for each worker. Only the last attempt of each test is used.
+runs once for each worker. Only the last attempt of each test is used. When the
+report records no hooks, `sharedHooks` is `null` and not an empty list.
 
 ### Shared opening steps
 
@@ -405,7 +428,9 @@ The first failure is the attempt that ended earliest among those that did not
 match the expected status. If there is none, the first runner error is used.
 Only the first line of its message is kept, up to 240 characters. Paths are
 shortened to file names, email addresses are replaced, and text that follows a
-word such as `token` or `password` and a colon or an equals sign is removed.
+word such as `token` or `password` and a colon or an equals sign is removed. A
+report that `lib/reporter.cjs` wrote contains `[path]` instead of each path in
+this line.
 
 ### Missing values
 
@@ -577,7 +602,8 @@ artifacts/
 | `faults` | Sets `validation` |
 
 The outcomes of all related runs are computed again from their raw reports each
-time. Earlier runs are not moved or deleted.
+time. Earlier runs are not moved or deleted. A related run whose directory no
+longer exists is left out.
 
 ## Safety of output
 

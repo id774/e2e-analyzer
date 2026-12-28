@@ -16,6 +16,8 @@
 // Contact: idnanashi@gmail.com
 //
 // Version History:
+// v1.1 2026-12-29
+//      Verify that comments in a message are not mistaken for paths.
 // v1.0 2026-12-28
 //      Initial release.
 
@@ -82,4 +84,28 @@ test('keeps the locator and the location that are needed to group failures', t =
     { symptom: 'Assertion: toBeVisible', count: 2, locations: ['e2e/a.spec.ts:1', 'e2e/a.spec.ts:2'] },
     { symptom: 'Failure', count: 2, locations: ['e2e/a.spec.ts:3', 'e2e/a.spec.ts:4'] },
   ]);
+});
+
+test('removes paths from the first line of a message, but not the comment of an assertion', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'analyzer-'));
+  const saved = process.env.E2E_ANALYZER_REPORT;
+  delete process.env.E2E_ANALYZER_REPORT;
+  t.after(() => {
+    fs.rmSync(dir, { recursive: true });
+    if (saved !== undefined) process.env.E2E_ANALYZER_REPORT = saved;
+  });
+  const outputFile = path.join(dir, 'report.json');
+  for (const [message, expected] of [
+    ['expect(received).toBe(expected) // Object.is equality', 'expect(received).toBe(expected) // Object.is equality'],
+    ['Cannot open /home/me/a.json // now', 'Cannot open [path] // now'],
+    ['Cannot open C:\\Users\\me\\a.json', 'Cannot open [path]'], ['Cannot open //server/share', 'Cannot open [path]'],
+    ['at https://shop.test/a', 'at https:[path]'],
+  ]) {
+    const reporter = new Reporter({ outputFile });
+    reporter.onTestEnd({ id: 'a', title: 'a', location: { file: path.resolve('a.spec.ts'), line: 1, column: 1 },
+      expectedStatus: 'passed', ok: () => false, parent: { project: () => ({ name: '' }) } },
+    { status: 'failed', retry: 0, duration: 5, startTime: new Date(0), steps: [], errors: [{ message }] });
+    reporter.onEnd({ status: 'failed', startTime: new Date(0), duration: 10 });
+    assert.equal(analyze(JSON.parse(fs.readFileSync(outputFile, 'utf8'))).firstFailure.message, expected);
+  }
 });

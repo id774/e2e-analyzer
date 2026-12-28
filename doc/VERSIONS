@@ -5,12 +5,16 @@ v0.1.2 (Release Date: TBD)
 --------------------------
 - Scan the local files that tests import, including path aliases and workspace
   packages, so that findings in page objects count toward the exit code.
-- Recognize tests that use a custom or packaged test function, warn about files
-  without a recognized test, and ignore the tests of more test runners.
+- Recognize tests that use a custom, packaged, or renamed test function, and
+  ignore the tests of more test runners.
+- Warn about files without a recognized test, test directories that the scan
+  cannot reach, and path settings that it cannot read.
 - Show the location, the number of retries, and the symptom of each flaky test.
 - Add --baseline and --update-baseline, which apply --fail-on only to findings
   that are not recorded in a baseline file.
 - Return exit code 2 with an instruction when @babel/parser is not installed.
+- Keep benchmark results usable after an earlier run is deleted, and show setup
+  hooks that were not recorded as not measured.
 
 v0.1.1 (2026-12-28)
 -------------------

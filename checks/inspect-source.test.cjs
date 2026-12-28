@@ -227,3 +227,57 @@ test('leaves files of other test runners out of a selected directory', () => {
     ["import { make } from './a'; make(() => { it('b', () => {}); });", undefined],
   ]) assert.equal(select(code).otherRunner, expected, code);
 });
+
+test('recognizes other names of a test function and of its members', () => {
+  const imports = "import { test, mergeTests as merge } from '@playwright/test'; import * as pw from '@playwright/test'; ";
+  for (const [code, declarations, expected] of [
+    ["const { describe } = test; describe.only('a', () => {});", 0, ['focused-test']],
+    ["const { describe: group, only } = test; group.serial('a', () => {}); only('b', fn);", 1, ['serial-suite', 'focused-test']],
+    ["const describe = test.describe; describe.skip('a', () => {});", 0, ['skipped-test']],
+    ["const t = test.extend({}).extend({}); t.only('a', fn);", 1, ['focused-test']],
+    ["test.extend({}).only('a', fn);", 1, ['focused-test']],
+    ["const t = merge(test, test); t.only('a', fn);", 1, ['focused-test']],
+    ["const t = pw.mergeTests(test, test).extend({}); t.only('a', fn);", 1, ['focused-test']],
+    ["(test as any).only('a', fn);", 1, ['focused-test']],
+    ["test[mode]('a', fn);", 0, []], ["const { [mode]: run } = test; run('a', fn);", 0, []],
+    ["const info = test.info(); info.skip('a', fn);", 0, []],
+    ["each(async ({ test }) => { test.only('a', fn); });", 0, []],
+  ]) {
+    const result = inspectSource(imports + code, 'a.spec.ts');
+    assert.deepEqual([result.declarations, rules(result)], [declarations, expected], code);
+  }
+});
+
+test('handles suites without a title, focused expected failures, steps, and forced selection', () => {
+  for (const [code, declarations, expected] of [
+    ["test.describe.skip(() => {});", 0, ['skipped-test']], ["test.describe.fixme(() => {});", 0, ['skipped-test']],
+    ["test.describe.only(() => {});", 0, ['focused-test']], ["test.describe(() => {});", 0, []],
+    ["test.fail.only('a', () => {});", 1, ['focused-test']],
+    ["test('a', async () => { await test.step.skip('b', async () => {}); });", 1, []],
+    ["test('a', async ({ page }) => { await page.locator('a').selectText({ force: true }); });", 1, ['forced-action']],
+  ]) {
+    const result = inspectSource("import { test } from '@playwright/test'; " + code, 'a.spec.ts');
+    assert.deepEqual([result.declarations, rules(result)], [declarations, expected], code);
+  }
+});
+
+test('recognizes an imported function through a derived name and a declared callback', () => {
+  for (const [code, declarations, expected] of [
+    ["const admin = base.extend({}); admin.only('a', () => {});", 1, ['focused-test']],
+    ["const admin = base.extend({}).extend({}); admin.describe('a', () => { admin.only('b', () => {}); });", 1, ['focused-test']],
+    ["const { describe } = base; describe.only('a', () => { base('b', () => {}); });", 1, ['focused-test']],
+    ["base.only('a', flow); function flow() {}", 1, ['focused-test']],
+    ["base.only('a', flow); export async function flow() {}", 1, ['focused-test']],
+    ["base.only('a', other);", 0, []], ["const page = base.create({}); page.only('a', () => {});", 0, []],
+  ]) {
+    const result = select("import { base } from './fixtures/user'; " + code);
+    assert.deepEqual([result.declarations, rules(result)], [declarations, expected], code);
+  }
+});
+
+test('parses both forms of decorators', () => {
+  for (const code of ['export @step class Page {}', 'class Page { accessor count = 1; }', '@step export class Page {}',
+    'class Page { constructor(@inject() page: Page) {} }', 'class Page { @step open() {} }'])
+    assert.deepEqual(inspectSource(code, 'page.ts').findings, [], code);
+  assert.throws(() => inspectSource('class {', 'page.ts'));
+});
