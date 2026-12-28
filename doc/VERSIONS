@@ -3,8 +3,10 @@ e2e-analyzer Repository Version History
 
 v0.1.2 (Release Date: TBD)
 --------------------------
-- Scan the local files that tests import, so that findings in page objects and
-  shared steps count toward the totals and the exit code.
+- Scan the local files that tests import, including path aliases and workspace
+  packages, so that findings in page objects count toward the exit code.
+- Recognize tests that use a custom or packaged test function, warn about files
+  without a recognized test, and ignore the tests of more test runners.
 - Show the location, the number of retries, and the symptom of each flaky test.
 - Add --baseline and --update-baseline, which apply --fail-on only to findings
   that are not recorded in a baseline file.

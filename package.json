@@ -31,6 +31,7 @@
     "lib/scan-report.cjs",
     "lib/baseline.cjs",
     "lib/project.cjs",
+    "lib/resolve.cjs",
     "lib/inspect-source.cjs",
     "lib/inspect-results.cjs",
     "lib/layers.cjs"

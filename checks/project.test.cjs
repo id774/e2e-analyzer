@@ -18,7 +18,8 @@
 //
 // Version History:
 // v1.1 2026-12-29
-//      Verify imported files and the exit code for a missing parser.
+//      Verify imported files, custom test functions, and the exit code for a
+//      missing parser.
 // v1.0 2026-12-28
 //      Initial release.
 
@@ -243,4 +244,61 @@ test('an imported file that cannot be examined produces its own warning', t => {
   assert.deepEqual(data.warnings, ['broken.ts', 'large.ts'].map(file => ({ file, reason: unparseable })));
   assert.deepEqual(data.findings.map(f => f.file), ['valid.ts']);
   assert.equal(data.importedFiles, 1);
+});
+
+const unrecognized = 'Could not recognize a test in this file. Tests that it defines in another way are not counted.';
+const selecting = "export default {testDir: 'tests'}";
+const summary = data => [data.files, data.importedFiles, data.declarations, data.findings.map(f => f.rule), data.warnings];
+
+test('counts tests of custom and packaged test functions in the selected directory', t => {
+  const {root, write, run} = project(t);
+  write('playwright.config.ts', selecting);
+  write('tests/fixtures/user.ts', "import { test as base } from '@playwright/test'; export const loggedInTest = base.extend({});");
+  write('tests/a.spec.ts', `import { loggedInTest } from './fixtures/user';
+loggedInTest.only('pays', async ({ page }) => { await page.waitForTimeout(5000); });
+loggedInTest.skip('returns', () => {});
+loggedInTest.describe('cart', () => { for (const n of [1, 2]) loggedInTest(\`adds \${n}\`, () => {}); });`);
+  write('tests/b.spec.ts', "import { test } from '@acme/e2e-kit'; test('a', async () => {});");
+  write('tests/c.spec.ts', "import suite from '@acme/e2e-kit'; suite('b', async () => {});");
+  write('tests/d.spec.js', "const { test } = require('@acme/e2e-kit'); test('c', async () => {});");
+  assert.deepEqual(summary(scan(root)), [4, 1, 6, ['focused-test', 'fixed-wait', 'skipped-test'], []]);
+  assert.equal(run('--fail-on', 'error').status, 1);
+});
+
+test('leaves out other test runners and helper calls in the selected directory without a warning', t => {
+  const {root, write} = project(t);
+  write('playwright.config.ts', selecting);
+  write('tests/a.spec.ts', "import { test } from '@playwright/test'; import { withRetry } from './retry';\n" +
+    "test('a', async () => { await withRetry('b', async () => {}); });");
+  write('tests/retry.ts', 'export const withRetry = (name, fn) => fn();');
+  write('tests/ava.spec.ts', "import ava from 'ava'; const test = ava; test.only('a', t => {});");
+  for (const name of ['tap', 'uvu']) write(`tests/${name}.spec.ts`, `import { test } from '${name}'; test.only('a', () => {});`);
+  write('tests/unit.spec.ts', "import { add } from '../src/add'; describe('a', () => { it('b', () => { add(); }); });");
+  write('tests/mixed.spec.ts', "import { check } from './retry'; import { vi } from 'vitest'; check.only('a', () => {});");
+  write('tests/empty.spec.ts', '// Nothing here yet.\n');
+  assert.deepEqual(summary(scan(root)), [1, 1, 1, [], []]);
+});
+
+test('warns about a selected file without a recognized test and follows its imports', t => {
+  const {root, write} = project(t);
+  write('playwright.config.ts', selecting);
+  write('tests/a.spec.ts', "import { makeTests } from './make'; makeTests({ name: 'a' });");
+  write('tests/b.spec.ts', importing("import './a.spec';"));
+  write('tests/make.ts', "import { test } from '@playwright/test';\n" +
+    "export const makeTests = ({ name }) => test(name, async ({ page }) => { await page.waitForTimeout(100); });");
+  const data = scan(root);
+  assert.deepEqual(summary(data), [1, 2, 1, ['fixed-wait'], [{ file: 'tests/a.spec.ts', reason: unrecognized }]]);
+  assert.equal(data.findings[0].file, 'tests/make.ts');
+});
+
+test('does not recognize custom test functions in helpers and outside of the selected directory', t => {
+  const {root, write} = project(t);
+  const custom = "import { check } from 'kit'; check.only('a', () => {});";
+  write('package.json', '{"devDependencies": {"@playwright/test": "1"}}');
+  write('app/playwright.config.ts', selecting);
+  write('app/tests/a.spec.ts', importing("import './helper';"));
+  write('app/tests/helper.ts', custom);
+  write('app/other/b.spec.ts', custom);
+  write('elsewhere/c.spec.ts', custom);
+  assert.deepEqual(summary(scan(root)), [1, 1, 1, [], []]);
 });

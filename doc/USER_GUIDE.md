@@ -166,10 +166,15 @@ and notes. Each rule then shows a suggestion and up to five locations. Use
 | `serial-suite` | Check for shared state before running the tests in parallel |
 | `skipped-test` | Review the skipped coverage and decide when to restore it |
 
-A scope warning means that the selection of files is uncertain, for example
-because the configuration is built dynamically or because a test imports a local
-file through a path alias such as `@/pages/login`. Check whether the number of
-files matches your suite.
+A scope warning means that the selection of files is uncertain. Check whether
+the number of files matches your suite. These are common reasons.
+
+- The configuration is built dynamically.
+- A test imports a local file through a path that cannot be resolved. Path
+  aliases are read from `tsconfig.json`, `jsconfig.json`, and `package.json`, so
+  scan a directory that contains these files.
+- No test was recognized in a test file, for example because a function in
+  another file defines the tests. These tests are not counted.
 
 A location is not a number of executions. A test in a loop or in several
 projects is counted once in the source but can run many times.
@@ -313,9 +318,12 @@ Do not commit or share these files until you have checked them.
 
 ## Limitations
 
-- Settings that are built dynamically, unusual file names, and imports through
-  path aliases cannot be followed completely. An alias that looks like a package
-  name, such as `pages/login`, does not produce a scope warning.
+- Settings that are built dynamically, unusual file names, and tests that a
+  function in another file defines cannot be followed completely.
+- An alias is resolved only when it is defined in one of the files described in
+  [DETAILED_DESIGN.md](DETAILED_DESIGN.md#path-aliases-and-packages). An alias
+  that is defined elsewhere and looks like a package name, such as
+  `pages/login`, does not produce a scope warning.
 - The analyzer does not judge whether a changed test still detects defects.
   Check this yourself, for example by introducing a defect on purpose.
 - Matching names or positions do not prove that a prepared state can be reused
@@ -323,9 +331,10 @@ Do not commit or share these files until you have checked them.
 
 ## Update to version 0.1.2
 
-Version 0.1.2 also examines the local files that your tests import. A CI job
-that uses `--fail-on` can therefore fail because of findings that earlier
-versions did not report. Correct these findings, or record them as described in
+Version 0.1.2 also examines the local files that your tests import, and it
+recognizes tests that use a custom test function. A CI job that uses `--fail-on`
+can therefore fail because of findings that earlier versions did not report.
+Correct these findings, or record them as described in
 [Fail only on new findings](#fail-only-on-new-findings).
 
 ## Update to version 0.1.1

@@ -33,9 +33,13 @@ The intended users are developers who maintain Playwright tests.
   without running them.
 - Report fixed waits, focused tests, forced actions, waits for network idle,
   serial suites, and skipped tests with a file, a line, and a severity.
+- Recognize Playwright tests in the selected test directories even when they use
+  a custom test function or one that a package provides.
 - Include the local files that the tests import, directly or through other
-  files, without running them.
-- Warn when the selection of files is uncertain.
+  files, without running them. Path aliases and workspace packages that provide
+  test helpers are included.
+- Warn when the selection of files is uncertain, and never leave out a test file
+  silently when it imports code and does not belong to another test runner.
 
 ### Report summary
 
