@@ -183,9 +183,9 @@ verification.
 
 - Static findings show locations in the source, not how many times the code
   runs or how much time a change would save.
-- Settings that are built dynamically and imports through path aliases cannot be
-  followed completely. The command prints a warning when it detects that the
-  selection of files is uncertain.
+- Settings that are built dynamically, tests that a function in another file
+  defines, and unusual path aliases cannot be followed completely. The command
+  prints a warning when it detects that the selection of files is uncertain.
 - Failures with the same symptom can have different causes.
 - The output contains file paths and project names. A file recorded by the
   reporter also keeps step names, which can include the values passed to `fill`.

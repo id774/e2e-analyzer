@@ -27,6 +27,7 @@ A directory that cannot be listed produces a scope warning.
 | Configuration | `playwright.config.*` or `playwright.<name>.config.*` with the extension `js`, `cjs`, `mjs`, `ts`, `cts`, or `mts` | 2 MiB |
 | Test source | A name whose last part before the extension is `spec`, `test`, or `e2e`, such as `cart.spec.ts`, `cart-test.js`, or `test.js`. The extensions are those above and their `x` forms, such as `tsx` | 2 MiB |
 | Manifest | `package.json` | 2 MiB |
+| Path settings | `tsconfig.json`, `jsconfig.json`, and the local files that they extend or reference | 2 MiB |
 | JSON report | See [Report discovery](#report-discovery) | 64 MiB |
 
 The names of configuration and test files are compared without regard to case.
@@ -67,25 +68,50 @@ configuration file above it is always examined.
 
 The scan then decides whether the file belongs to Playwright.
 
-- A file that imports Vitest, Jest globals, Mocha, `node:test`, or `bun:test`
-  and has no Playwright import is ignored.
+- A file that imports Vitest, Jest globals, Mocha, `node:test`, `bun:test`, Ava,
+  Tap, Tape, uvu, QUnit, or Japa and has no Playwright import is ignored.
 - A file is accepted when it imports Playwright or a local fixture that
   provides `test`.
+- A file in a selected test directory is also accepted when it imports any code,
+  unless it contains no recognized test and calls `describe` or `it` without
+  importing or declaring that name. Such a file belongs to a runner with global
+  functions and is ignored.
 - Another file is accepted only when it contains a test declaration and is in a
   selected test directory or below a `package.json` that lists
   `@playwright/test` or `playwright` as a dependency.
 - An accepted file with neither a test declaration nor a finding is not
-  counted.
+  counted, but its imports are followed.
+
+An accepted file in a selected test directory that contains no recognized test
+and imports code produces a scope warning.
 
 A file that cannot be read or parsed is skipped. It produces a scope warning
 when its location indicates that it is a Playwright test.
 
+### Test functions
+
+A test declaration is a call of a Playwright test function. The name `test` and
+functions that are derived from a known one with `extend` or `mergeTests` are
+recognized in every file. In a file that is in a selected test directory and
+imports no other test runner, these imported functions are recognized too,
+because Playwright runs every test file in that directory.
+
+- A function that is exported or imported under the name `test`, from any local
+  file or package.
+- A function of any other name that is called outside of a test with a string or
+  template as its first argument and a function as its last argument. The same
+  applies to its members `only`, `skip`, `fixme`, `fail`, and `describe`. A name
+  that starts with `describe` is not treated as a test function.
+
+`expect` is recognized under the same conditions as `test`.
+
 ### Imported files
 
-The scan follows the imports of each counted test file, and then the imports of
+The scan follows the imports of each accepted test file, and then the imports of
 the files that it finds in this way. It recognizes `import` and `export`
 declarations, `require` calls, and dynamic `import` calls whose path is a
-literal string. Type-only imports are ignored.
+literal string. Type-only imports are ignored. A query at the end of a path,
+such as `?react`, is removed.
 
 A path that starts with `./` or `../` is resolved in this order.
 
@@ -108,13 +134,44 @@ are not followed.
 An importing file produces one scope warning when at least one of its imports
 cannot be followed.
 
-- The path cannot be resolved.
+- A relative path cannot be resolved.
 - The path leads outside the scanned directory, into a directory that the scan
   skips, or through a symbolic link.
-- The path starts with `@/`, `~/`, or `#`, which indicates an alias.
+- An alias cannot be resolved as described below.
 
-Any other path is treated as a package and is not followed. An imported file
-that cannot be read or parsed also produces a scope warning.
+An imported file that cannot be read or parsed also produces a scope warning.
+
+### Path aliases and packages
+
+A path that does not start with `./` or `../` is looked up in this order.
+Built-in modules of Node.js are never followed.
+
+1. The `paths` and `baseUrl` options of the closest `tsconfig.json` or
+   `jsconfig.json`, searching upward from the importing file to the scanned
+   directory. In each directory, `tsconfig.json` is used first. A setting that
+   is missing is taken from the local files in `extends`, where a later file
+   overrides an earlier one. The files that `references` lists directly are
+   used next.
+2. For a path that starts with `#`, the `imports` field of the closest
+   `package.json`.
+3. For the name of a workspace package, the `exports` field of that package. A
+   package without this field uses `module`, `main`, or an `index` file, and a
+   longer path is resolved from its directory. A workspace package is a
+   `package.json` that the scan finds. It is followed only when it lists
+   `@playwright/test` as a dependency, so that application code is not
+   examined as if it were a test helper.
+
+An exact pattern is preferred to a pattern with `*`, and a longer prefix is
+preferred to a shorter one. When a pattern has several targets or conditions,
+the first one that leads to a source file in the scanned directory is used.
+Conditions are not evaluated.
+
+An alias produces the scope warning for imports that cannot be followed when it
+matches a pattern in `paths` other than `*`, or when it starts with `@/`, `~/`,
+or `#`. Any other path is treated as a package and is ignored without a warning.
+The same applies to a target in `node_modules` and to a workspace package that
+leads only to build output. Settings that are inherited from an npm package are
+not read.
 
 ### Missing tests
 

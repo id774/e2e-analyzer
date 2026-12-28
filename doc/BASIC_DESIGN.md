@@ -24,7 +24,8 @@ writes.
 | `lib/scan.cjs` | Parses the options of the command, runs the scan, and sets the exit code |
 | `lib/baseline.cjs` | Reads and writes a baseline and compares it with the current findings |
 | `lib/project.cjs` | Selects configuration, test, imported, and report files and combines their findings |
-| `lib/inspect-source.cjs` | Parses source files, applies the static rules, and collects assertion evidence |
+| `lib/resolve.cjs` | Finds the file that an import refers to, including path aliases and workspace packages |
+| `lib/inspect-source.cjs` | Parses source files, recognizes tests, applies the static rules, and collects assertion evidence |
 | `lib/inspect-results.cjs` | Summarizes a Playwright JSON report and selects the error that represents a failure |
 | `lib/layers.cjs` | Suggests a test layer for each assertion |
 | `lib/scan-report.cjs` | Assigns severities and writes the terminal, JSON, and HTML output of the command |
@@ -49,6 +50,7 @@ writes.
 ```text
 project directory
   -> lib/project.cjs          select files
+       -> lib/resolve.cjs          files that tests import
        -> lib/inspect-source.cjs   findings, assertion evidence
        -> lib/inspect-results.cjs  summary of the JSON report
   -> lib/scan-report.cjs      severities and totals
@@ -85,9 +87,9 @@ cli.cjs demo | bench | faults
 
 - `bin/` and `cli.cjs` depend on `lib/`. No module in `lib/` depends on them.
 - The modules behind the `e2e-analyzer` command are `scan`, `scan-report`,
-  `baseline`, `project`, `inspect-source`, `inspect-results`, and `layers`. They
-  do not depend on the timing or benchmark modules, so the npm package contains
-  only these seven.
+  `baseline`, `project`, `resolve`, `inspect-source`, `inspect-results`, and
+  `layers`. They do not depend on the timing or benchmark modules, so the npm
+  package contains only these eight.
 - `lib/analyze.cjs` uses `lib/inspect-results.cjs` to select the error that
   represents a failure. Both entry points therefore describe a timeout in the
   same way.

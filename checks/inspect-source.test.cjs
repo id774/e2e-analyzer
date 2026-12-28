@@ -17,7 +17,7 @@
 //
 // Version History:
 // v1.1 2026-12-29
-//      Verify which imports are collected.
+//      Verify which imports are collected and which test functions are recognized.
 // v1.0 2026-12-28
 //      Initial release.
 
@@ -166,4 +166,64 @@ const jsx = <span>test.skip('secret', fn)</span>;`, 'cart.spec.tsx');
   assert.deepEqual(rules(result), ['fixed-wait','fixed-wait','network-idle','network-idle','forced-action']);
   assert.doesNotMatch(JSON.stringify(result), /secret/);
   assert.throws(() => inspectSource('function (', 'invalid.spec.js'), SyntaxError);
+});
+
+const select = (source, file = 'a.spec.ts') => inspectSource(source, file, { selected: true });
+
+test('recognizes imported functions that a selected file calls like test functions', () => {
+  const source = `
+    import { loggedInTest, describe as group } from './fixtures/user';
+    loggedInTest.only('pays', async ({ page }) => {});
+    loggedInTest.skip('returns', { tag: '@slow' }, () => {});
+    loggedInTest.describe('cart', () => {
+      for (const size of [1, 2]) loggedInTest(\`adds \${size}\`, async () => {});
+      if (process.env.CI) [1].forEach(n => { loggedInTest('n' + n, () => {}); });
+    });
+    group('orders', () => {});`;
+  const result = select(source);
+  assert.equal(result.declarations, 4);
+  assert.deepEqual(rules(result), ['focused-test', 'skipped-test']);
+  // Outside of a selected test directory, the name of the function is not enough.
+  const other = inspectSource(source, 'a.spec.ts');
+  assert.deepEqual([other.declarations, other.playwright, rules(other)], [0, false, []]);
+});
+
+test('recognizes a test function by its usage only outside of tests and other functions', () => {
+  for (const [code, expected] of [
+    ["run('a', fn);", 0], ["run('a', () => {});", 1], ["run(title, () => {});", 0], ["run(() => {}, 'a');", 0],
+    ["run.fixme('a', () => {});", 1], ["run.step('a', () => {});", 0],
+    ["if (ci) { run('a', () => {}); } else run('b', () => {});", 2],
+    ["cases.map(name => run(`${name}`, () => {}));", 1], ["cases.map(run => run('a', () => {}));", 0],
+    ["test('a', () => { run('b', () => {}); });", 1], ["test.beforeEach(() => { run('b', () => {}); });", 0],
+    ["function add() { run('b', () => {}); }", 0], ["class Page { open() { run('b', () => {}); } }", 0],
+    ["test.describe.serial('a', () => { run('b', () => {}); });", 1],
+    ["const own = run.extend({}); run('a', () => {}); own('b', () => {});", 2],
+  ]) assert.equal(select("import { run } from 'helpers';" + code).declarations, expected, code);
+  assert.equal(select("function run() {} run('a', () => {});").declarations, 0);
+});
+
+test('recognizes test and expect from any module in a selected file', () => {
+  for (const code of ["import { test } from 'kit'; test.only('a', fn);", "import { test as t } from 'kit'; t.only('a', fn);",
+    "import suite from 'kit'; suite.only('a', () => {});", "import test from 'kit'; test.only('a', fn);",
+    "const { test } = require('kit'); test.only('a', fn);", "const test = require('kit'); test.only('a', fn);",
+    "import * as kit from 'kit'; kit.test.only('a', fn);"]) {
+    const result = select(code);
+    assert.deepEqual([result.declarations, rules(result)], [1, ['focused-test']], code);
+  }
+  const source = "import { test, expect as check } from 'kit'; test('a', () => { check(1).toBe(1); });";
+  assert.equal(inspectSource(source, 'a.spec.ts', { selected: true, layers: true }).assertions.length, 1);
+});
+
+test('leaves files of other test runners out of a selected directory', () => {
+  for (const source of ['ava', 'tap', 'tape', 'uvu', 'qunit', '@japa/runner'])
+    assert.equal(select(`import { test } from '${source}'; test('a', () => {});`).otherRunner, true, source);
+  assert.equal(select("import ava from 'ava'; const test = ava as TestFn; test('a', () => {});").otherRunner, true);
+  const mixed = select("import { check } from './check'; import { vi } from 'vitest'; check('a', () => {});");
+  assert.deepEqual([mixed.otherRunner, mixed.declarations], [true, 0]);
+  for (const [code, expected] of [
+    ["import './a'; describe('a', () => { it('b', () => {}); });", true], ["import './a'; it.each([1])('b', () => {});", true],
+    ["import { it } from './a'; it('b', () => {});", undefined], ["import './a'; const { describe } = test; describe('b', fn);", undefined],
+    ["import './a'; describe('a', () => { test('b', () => {}); });", undefined],
+    ["import { make } from './a'; make(() => { it('b', () => {}); });", undefined],
+  ]) assert.equal(select(code).otherRunner, expected, code);
 });
