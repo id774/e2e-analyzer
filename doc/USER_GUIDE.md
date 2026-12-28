@@ -170,6 +170,10 @@ A scope warning means that the selection of files is uncertain. Check whether
 the number of files matches your suite. These are common reasons.
 
 - The configuration is built dynamically.
+- A test directory of the configuration is missing, or the scan does not read
+  it.
+- A settings file such as `tsconfig.json` inherits from a file outside the
+  scanned directory.
 - A test imports a local file through a path that cannot be resolved. Path
   aliases are read from `tsconfig.json`, `jsconfig.json`, and `package.json`, so
   scan a directory that contains these files.
@@ -332,10 +336,15 @@ Do not commit or share these files until you have checked them.
 ## Update to version 0.1.2
 
 Version 0.1.2 also examines the local files that your tests import, and it
-recognizes tests that use a custom test function. A CI job that uses `--fail-on`
-can therefore fail because of findings that earlier versions did not report.
-Correct these findings, or record them as described in
-[Fail only on new findings](#fail-only-on-new-findings).
+recognizes tests that use a custom test function or another name for one. It
+also warns about test directories and path settings that it cannot read. A CI
+job that uses `--fail-on` can therefore fail because of findings and scope
+warnings that earlier versions did not report. Correct them, or record them as
+described in [Fail only on new findings](#fail-only-on-new-findings).
+
+In the `summary.json` file of a timing report, `sharedHooks` is now `null` when
+the report records no hooks. A program that reads this field must accept this
+value.
 
 ## Update to version 0.1.1
 

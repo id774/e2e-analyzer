@@ -302,3 +302,40 @@ test('does not recognize custom test functions in helpers and outside of the sel
   write('elsewhere/c.spec.ts', custom);
   assert.deepEqual(summary(scan(root)), [1, 1, 1, [], []]);
 });
+
+test('warns about unrecognized files of a project without a configuration', t => {
+  const {root, write, run} = project(t);
+  write('package.json', '{"devDependencies": {"@playwright/test": "1"}}');
+  write('tests/a.spec.ts', "import { check } from './kit'; check.only('a', () => {});");
+  write('tests/b.spec.ts', spec);
+  write('tests/unit.spec.ts', "import { add } from '../src/add'; describe('a', () => { it('b', () => { add(); }); });");
+  write('tests/vitest.spec.ts', "import { it } from 'vitest'; import './kit'; it('b', () => {});");
+  write('tests/kit.ts', "export { test as check } from '@playwright/test';");
+  assert.deepEqual(summary(scan(root)), [1, 1, 1, ['fixed-wait'], [{ file: 'tests/a.spec.ts', reason: unrecognized }]]);
+  assert.match(run().stdout, /Could not recognize a test/);
+});
+
+test('reports a project whose tests are all unrecognized instead of failing', t => {
+  const {root, write, run} = project(t);
+  write('playwright.config.ts', selecting);
+  write('tests/a.spec.ts', "import { makeTests } from './make'; makeTests({});");
+  write('tests/make.ts', importing('export const makeTests = () => page.waitForTimeout(1);'));
+  assert.deepEqual(summary(scan(root)), [0, 1, 0, ['fixed-wait'], [{ file: 'tests/a.spec.ts', reason: unrecognized }]]);
+  assert.equal(run().status, 0);
+  assert.equal(run('--fail-on', 'warning').status, 1);
+});
+
+test('warns about a testDir that the scan does not reach', t => {
+  const {root, file, write} = project(t);
+  const reason = 'Could not scan a testDir. It is missing, excluded, or behind a symbolic link.';
+  write('e2e/a.spec.ts', spec);
+  write('build/e2e/b.spec.ts', spec);
+  write('real/c.spec.ts', spec);
+  fs.symlinkSync(file('real'), file('linked'));
+  for (const dir of ['build/e2e', 'missing', 'linked', 'e2e/a.spec.ts']) {
+    write('playwright.config.ts', `export default { projects: [{ testDir: 'e2e' }, { testDir: '${dir}' }] }`);
+    assert.deepEqual(scan(root).warnings, [{ file: 'playwright.config.ts', reason }], dir);
+  }
+  write('playwright.config.ts', "export default { testDir: 'e2e' }");
+  assert.deepEqual(scan(root).warnings, []);
+});

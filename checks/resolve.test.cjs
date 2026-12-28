@@ -32,6 +32,7 @@ const { scan } = require('../lib/project.cjs');
 const cli = path.resolve(__dirname, '../bin/e2e-analyzer.cjs');
 const wait = 'export const pause = page => page.waitForTimeout(100);\n';
 const reason = 'Could not follow a local import. Findings in imported files may be missing.';
+const unread = 'Could not read all path settings. Imports through path aliases may be missing.';
 const spec = (...paths) => ["import { test } from '@playwright/test';", ...paths.map(name => `import '${name}';`),
   "test('item', () => {});"].join('\n');
 
@@ -50,10 +51,10 @@ function project(t, files, helpers = []) {
   return { root, write };
 }
 
-function expectScan(root, files, warnings = []) {
+function expectScan(root, files, warnings = [], settings = []) {
   const data = scan(root);
   assert.deepEqual(data.findings.map(f => f.file), files);
-  assert.deepEqual(data.warnings, warnings.map(file => ({ file, reason })));
+  assert.deepEqual(data.warnings, [...warnings.map(file => ({ file, reason })), ...settings.map(file => ({ file, reason: unread }))]);
 }
 
 test('resolves paths and baseUrl from a tsconfig with comments and trailing commas', t => {
@@ -98,9 +99,39 @@ test('uses inherited and referenced settings, and prefers the closest configurat
   expectScan(root, ['last/page.ts']);
   write('tests/tsconfig.json', { files: [], references: [{ path: '..' }] });
   expectScan(root, ['far/page.ts']);
-  // An invalid file is treated like a missing one.
+  // An invalid file is treated like a missing one, but it is reported.
   write('tests/tsconfig.json', '{');
-  expectScan(root, ['tests/ignored/page.ts']);
+  expectScan(root, ['tests/ignored/page.ts'], [], ['tests/tsconfig.json']);
+});
+
+test('reports settings that inherit from a file that cannot be read', t => {
+  const { root, write } = project(t, {
+    'tests/a.spec.ts': spec('@x/page'), 'tests/b.spec.ts': spec('pages/login'), 'tests/deep/c.spec.ts': spec('pages/menu'),
+  }, ['x/page.ts']);
+  const paths = { compilerOptions: { paths: { '@x/*': ['./x/*'] } } };
+  for (const parent of ['../outside.json', './missing', './.generated/tsconfig.json', './middle.json']) {
+    write('.generated/tsconfig.json', {});
+    write('middle.json', { extends: './missing.json' });
+    write('tsconfig.json', { extends: parent });
+    expectScan(root, [], [], ['tsconfig.json']);
+    // Own paths replace the inherited ones, so nothing is missing.
+    write('tsconfig.json', { extends: parent, ...paths });
+    expectScan(root, ['x/page.ts']);
+  }
+  write('middle.json', paths);
+  write('tsconfig.json', { extends: ['./missing.json', './middle.json'] });
+  expectScan(root, ['x/page.ts']);
+  write('tsconfig.json', { extends: '@acme/tsconfig' });
+  expectScan(root, []);
+});
+
+test('replaces every * in a target', t => {
+  const { root } = project(t, {
+    'packages/ui/package.json': { name: '@acme/ui', peerDependencies: { '@playwright/test': '1' },
+      exports: { './*': './src/*/*.ts' } },
+    'tests/a.spec.ts': spec('@acme/ui/login'),
+  }, ['packages/ui/src/login/login.ts']);
+  expectScan(root, ['packages/ui/src/login/login.ts']);
 });
 
 test('ends when settings extend or reference each other', t => {

@@ -16,6 +16,8 @@
 // Contact: idnanashi@gmail.com
 //
 // Version History:
+// v1.1 2026-12-29
+//      Verify that setup hooks that were not recorded are not reported as none.
 // v1.0 2026-12-28
 //      Initial release.
 
@@ -23,6 +25,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { analyze } = require('../lib/analyze.cjs');
+const { render } = require('../lib/report.cjs');
 
 const step = (title, duration, steps = [], category = 'test.step') => ({ title, duration, steps, category });
 const result = (steps, status = 'passed') => ({ status, duration: 50, steps });
@@ -70,6 +73,8 @@ test('one call site, two measured calls, API and wrapping step counted once', ()
 test('JSON reporter does not record API steps or hooks, explicit labels still yield evidence', () => {
   const data = analyze(report(spec('one', result([{ title: 'start', duration: 3 }]))));
   assert.equal(data.waits.count, null);
+  assert.equal(data.sharedHooks, null);
+  assert.match(render({ diagnosis: data }), /Shared setup hooks: not measured/);
   assert.equal(data.setupMs, null);
   assert.equal(data.waitMs, null);
   assert.equal(data.bodyMs, 3);
