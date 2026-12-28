@@ -44,7 +44,8 @@ package on npm is published from that repository, not from this one.
 
 ## Features
 
-The source scan reports the file and line of each of these patterns.
+The source scan reports the file and line of each of these patterns. It reads
+the test files and the local files that they import, such as page objects.
 
 | Rule | What it finds |
 |---|---|
@@ -56,8 +57,10 @@ The source scan reports the file and line of each of these patterns.
 | `skipped-test` | A test or suite that is declared as skipped |
 
 With a Playwright JSON report, the command also groups failures that share a
-symptom and lists the five slowest tests. With `--layers`, it suggests whether
-each assertion belongs in a unit, integration, or end-to-end test.
+symptom, shows where the flaky tests are, and lists the five slowest tests. With
+`--baseline`, a CI job fails only when there are findings that are not recorded
+in a baseline file. With `--layers`, the command suggests whether each assertion
+belongs in a unit, integration, or end-to-end test.
 
 The timing analysis finds the following from a recorded run.
 
@@ -80,13 +83,19 @@ effects to check before you make it.
 
 ## Installation
 
-To use the version in this repository, clone it and install its dependencies.
+To use the version in this repository, clone it and install the parser that the
+command needs.
 
 ```sh
 git clone https://github.com/id774/e2e-analyzer.git
 cd e2e-analyzer
-npm ci
+npm ci --omit=dev
 ```
+
+The [user guide](doc/USER_GUIDE.md#prepare-the-command) also explains how to
+install this version in a project, use it on an offline computer, and run it in
+GitHub Actions. The bundled benchmark and the browser tests need all
+dependencies, which `npm ci` installs without the option.
 
 `npx e2e-analyzer` runs the package published on npm from
 `ma-eguchi/e2e-analyzer` instead of this version. The published version 0.1.0
@@ -118,6 +127,8 @@ node bin/e2e-analyzer.cjs ../my-app --input ../my-app/results.json --out ../my-a
 | `--no-report` | Disable automatic report discovery |
 | `--out DIR` | Write `e2e-analyzer.html` and `e2e-analyzer.json` |
 | `--layers MODE` | Suggest test layers with `preview` (local rules) or `openai` (sends matcher and signal labels to OpenAI) |
+| `--baseline FILE` | Apply `--fail-on` only to findings that are not in this file |
+| `--update-baseline` | Write the current findings to the `--baseline` file |
 | `--json` | Print the complete JSON summary to standard output |
 | `--fail-on LEVEL` | Select the threshold for exit code 1: `none` (default), `error`, or `warning` |
 | `-h`, `--help` | Show the help text |
@@ -150,6 +161,7 @@ Open `analyzer-result/index.html` in a browser. The same data is in
 ### Run the bundled benchmark
 
 ```sh
+npm ci
 npx playwright install chromium
 npm run demo
 ```
@@ -171,9 +183,9 @@ verification.
 
 - Static findings show locations in the source, not how many times the code
   runs or how much time a change would save.
-- Settings that are built dynamically and custom helpers in other files cannot
-  be followed completely. The command prints a warning when the selection of
-  files is uncertain.
+- Settings that are built dynamically and imports through path aliases cannot be
+  followed completely. The command prints a warning when it detects that the
+  selection of files is uncertain.
 - Failures with the same symptom can have different causes.
 - The output contains file paths and project names. A file recorded by the
   reporter also keeps step names, which can include the values passed to `fill`.
@@ -192,10 +204,10 @@ npm run check:package
 ```
 
 These commands test the analyzer and the contents of the npm package without a
-browser. With Chromium installed, `npm run e2e` runs the sample checkout tests
-and `npm run verify:faults` verifies that every method detects the injected
-faults. The [development guide](doc/DEVELOPMENT.md) explains when to use each
-command.
+browser. With all dependencies and Chromium installed, `npm run e2e` runs the
+sample checkout tests and `npm run verify:faults` verifies that every method
+detects the injected faults. The [development guide](doc/DEVELOPMENT.md)
+explains when to use each command.
 
 ## Repository structure
 

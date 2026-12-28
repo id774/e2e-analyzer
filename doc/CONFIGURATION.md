@@ -17,13 +17,16 @@ node bin/e2e-analyzer.cjs [directory] [options]
 | `--no-report` | Off | Disable automatic report discovery |
 | `--out DIR` | None | Write `e2e-analyzer.html` and `e2e-analyzer.json` to this directory and replace existing files with those names |
 | `--layers MODE` | None | Suggest test layers with `preview` or `openai` |
+| `--baseline FILE` | None | Apply `--fail-on` only to findings that are not in this file |
+| `--update-baseline` | Off | Write the current findings to the `--baseline` file and replace an existing file |
 | `--json` | Off | Print the complete JSON summary to standard output |
 | `--fail-on LEVEL` | `none` | Threshold for exit code 1: `none`, `error`, or `warning` |
 | `-h`, `--help` | | Show the help text |
 | `-v`, `--version` | | Show the version |
 
 Paths are relative to the working directory. `--input` and `--no-report` cannot
-be combined. The files that the command selects are described in
+be combined. `--update-baseline` requires `--baseline`. The files that the
+command selects are described in
 [DETAILED_DESIGN.md](DETAILED_DESIGN.md#file-selection).
 
 ### Exit codes
@@ -32,12 +35,14 @@ be combined. The files that the command selects are described in
 |---|---|
 | 0 | The scan was completed, and the threshold was not reached |
 | 1 | The scan was completed, and there are findings at the selected threshold |
-| 2 | The input or usage is invalid, or the result could not be produced or written |
+| 2 | The input or usage is invalid, the parser is not installed, or the result could not be produced or written |
 
 With `--fail-on error`, errors reach the threshold. With `--fail-on warning`,
 errors and warnings reach it. Failed tests, runner errors, flaky tests, and
 scope warnings are included as described in
-[DETAILED_DESIGN.md](DETAILED_DESIGN.md#static-rules).
+[DETAILED_DESIGN.md](DETAILED_DESIGN.md#static-rules). With `--baseline`, only
+the items that the [baseline](DETAILED_DESIGN.md#baseline) does not cover are
+compared with the threshold.
 
 ## The cli.cjs commands
 

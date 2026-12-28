@@ -1,7 +1,7 @@
 // inspect-results.test.cjs: Tests of the report summary.
 //
 // Description:
-// Verifies outcome counting, failure grouping, and path handling.
+// Verifies outcome counting, failure grouping, flaky tests, and path handling.
 //
 // Usage:
 // npm run check
@@ -16,6 +16,8 @@
 // Contact: idnanashi@gmail.com
 //
 // Version History:
+// v1.1 2026-12-29
+//      Verify the list of flaky tests and its output.
 // v1.0 2026-12-28
 //      Initial release.
 
@@ -23,6 +25,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { inspectResults } = require('../lib/inspect-results.cjs');
+const { describe, terminal, html } = require('../lib/scan-report.cjs');
 
 const attempt = (status, duration = 10) => ({ status, duration });
 const failure = (message, location) => ({
@@ -47,7 +50,10 @@ test('project outcomes, expected failures and flaky retries are counted separate
   const { groups, slowest, ...total } = inspectResults(input);
   assert.deepEqual(total, {
     tests: 8, attempts: 10, passed: 1, failed: 2, flaky: 2, skipped: 3, retries: 3,
-    wallMs: 250.5, runnerErrors: 0,
+    wallMs: 250.5, runnerErrors: 0, flakyTests: [
+      { file: 'tests/auth.spec.ts', line: 7, project: 'Firefox', retries: 1, symptom: 'Failure' },
+      { file: 'tests/auth.spec.ts', line: 7, project: 'unknown', retries: 1, symptom: 'Timeout' },
+    ],
   });
   assert.deepEqual(groups.map(g => g.symptom), ['Unexpected pass', 'Timeout']);
   assert.deepEqual(slowest.map(r => r.durationMs), [90, 27, 20, 15, 10]);
@@ -103,6 +109,54 @@ test('a test timeout is described by the call that was still waiting', () => {
     ['Timeout', ['a.spec.ts:5']],
     ['Timeout', ['a.spec.ts:6']],
   ]);
+});
+
+const flakyReport = () => {
+  const visible = failure("Error: expect(locator).toBeVisible() failed\n\nLocator: getByText('sensitive-value')");
+  const click = { ...failure('TimeoutError: locator.click: Timeout 100ms exceeded. sensitive-value'), status: 'timedOut' };
+  const flaky = (file, line, projectName, ...results) => ({
+    title: 'sensitive-value', file, line, tests: [{ projectName, status: 'flaky', results }],
+  });
+  return { suites: [{ specs: [
+    flaky('a.spec.ts', 3, 'chromium', visible, attempt('passed')),
+    flaky('b.spec.ts', 9, 'firefox', visible, click, attempt('passed')),
+    flaky('/root/sensitive-value/c.spec.ts', 5, 'token=sensitive-value', visible, attempt('interrupted'), attempt('passed')),
+    flaky('d.spec.ts', 1, 'chromium', visible, attempt('passed')),
+  ] }] };
+};
+
+test('flaky tests are listed by retries with the symptom of the last unexpected attempt', () => {
+  const result = inspectResults(flakyReport());
+  assert.equal(result.flaky, 4);
+  assert.deepEqual(result.flakyTests, [
+    { file: 'b.spec.ts', line: 9, project: 'firefox', retries: 2, symptom: 'Timeout: locator.click' },
+    { file: 'c.spec.ts', line: 5, project: 'unknown', retries: 2, symptom: 'Assertion: toBeVisible' },
+    { file: 'a.spec.ts', line: 3, project: 'chromium', retries: 1, symptom: 'Assertion: toBeVisible' },
+    { file: 'd.spec.ts', line: 1, project: 'chromium', retries: 1, symptom: 'Assertion: toBeVisible' },
+  ]);
+  assert.doesNotMatch(JSON.stringify(result), /sensitive-value|\/root|token=/);
+});
+
+test('flaky tests appear in the terminal and HTML output only when there are any', () => {
+  const data = report => describe({ files: 0, importedFiles: 0, declarations: 0, configs: [], findings: [], warnings: [],
+    report: 'run.json', runtime: inspectResults(report) }, '0.1.0');
+  const input = flakyReport();
+  const text = terminal(data(input));
+  assert.ok(text.includes('Flaky tests\n  2 retries  b.spec.ts:9  firefox  Timeout: locator.click\n'), text);
+  assert.ok(text.includes('\n  1 retry  a.spec.ts:3  chromium  Assertion: toBeVisible\n'), text);
+  assert.ok(text.indexOf('Flaky tests') < text.indexOf('Slowest tests'));
+  assert.doesNotMatch(text, /more\. Use/);
+  assert.ok(html(data(input)).includes('<td>2</td><td>firefox</td><td>Timeout: locator.click</td><td>b.spec.ts:9</td>'));
+
+  input.suites[0].specs.push(...flakyReport().suites[0].specs.slice(0, 3));
+  assert.match(terminal(data(input)), /\n  \+2 more\. Use --json or --out for all flaky tests\.\n/);
+  const page = html(data(input));
+  assert.equal(page.match(/<td>[12]<\/td><td>(?:chromium|firefox|unknown)<\/td>/g).length, 7);
+  assert.match(page, /<h3>Flaky tests<\/h3>/);
+  assert.doesNotMatch(text + page, /sensitive-value/);
+
+  for (const render of [terminal, html])
+    assert.doesNotMatch(render(data(report({ results: [attempt('passed')] }))), /Flaky tests/);
 });
 
 test('ordinary source file names are kept so that failures can be located', () => {

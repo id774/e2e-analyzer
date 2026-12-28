@@ -1,7 +1,7 @@
 // inspect-source.test.cjs: Tests of the source inspection.
 //
 // Description:
-// Verifies configuration reading, test detection, and findings.
+// Verifies configuration reading, test detection, findings, and imports.
 //
 // Usage:
 // npm run check
@@ -16,6 +16,8 @@
 // Contact: idnanashi@gmail.com
 //
 // Version History:
+// v1.1 2026-12-29
+//      Verify which imports are collected.
 // v1.0 2026-12-28
 //      Initial release.
 
@@ -130,6 +132,20 @@ test('flags explicit alternative test runners only in files without Playwright',
       assert.equal(mixed.otherRunner, undefined);
     }
   }
+});
+
+test('collects the literal paths of imports that load code', () => {
+  const { imports } = inspectSource(`
+    import './setup'; import a, { type A } from './a'; import {} from './empty';
+    export * from './b'; export { c } from './c';
+    import d = require('./d');
+    const e = require('./e'); test('x', async () => { await import('./f'); require(\`./g\`); });
+    import type { T } from './type'; import { type U, type V } from './types';
+    export type { W } from './type'; export type * from './type'; export { type X } from './types';
+    import type Y = require('./type'); type Z = typeof import('./type');
+    require(name); import('./' + name); require.resolve('./resolved'); require('./e');
+  `, 'a.spec.ts');
+  assert.deepEqual(imports, ['./setup', './a', './empty', './b', './c', './d', './e', './f', './g']);
 });
 
 test('findings contain rule IDs and one-based locations, never source text', () => {

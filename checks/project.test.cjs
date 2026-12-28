@@ -1,7 +1,8 @@
 // project.test.cjs: Tests of the project scan.
 //
 // Description:
-// Verifies file selection, report discovery, and safety limits.
+// Verifies file selection, imported files, report discovery, exit codes, and
+// safety limits.
 //
 // Usage:
 // npm run check
@@ -16,6 +17,8 @@
 // Contact: idnanashi@gmail.com
 //
 // Version History:
+// v1.1 2026-12-29
+//      Verify imported files and the exit code for a missing parser.
 // v1.0 2026-12-28
 //      Initial release.
 
@@ -129,4 +132,115 @@ test('escapes HTML and refuses outputs through links before creating directories
   assert.equal(run('--out','blocked').status, 2);
   assert.equal(fs.readFileSync(file('<script>.spec.ts'),'utf8'), spec);
   assert.ok(!fs.existsSync(file('blocked/'+command+'.json')));
+});
+
+test('a missing parser ends every command with exit code 2 and one instruction', t => {
+  const {file} = project(t);
+  const source = path.resolve(__dirname, '..');
+  for (const name of ['bin', 'lib', 'package.json']) fs.cpSync(path.join(source, name), file(name), {recursive: true});
+  // Without NODE_PATH, only the directories above the copy could provide the parser.
+  const {NODE_PATH, ...env} = process.env;
+  for (const args of [['--fail-on', 'error'], ['--help']]) {
+    const result = spawnSync(process.execPath, [file(pkg.bin[command]), ...args], {cwd: file('.'), env, encoding: 'utf8'});
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, '');
+    assert.equal(result.stderr,
+      'E2E Analyzer: @babel/parser is not installed. Run npm ci --omit=dev in the directory of E2E Analyzer.\n');
+  }
+  // Any other missing module is a defect and keeps its own error.
+  fs.rmSync(file('lib/project.cjs'));
+  const broken = spawnSync(process.execPath, [file(pkg.bin[command])], {cwd: file('.'), env, encoding: 'utf8'});
+  assert.equal(broken.status, 1);
+  assert.match(broken.stderr, /Cannot find module '\.\/project\.cjs'/);
+});
+
+const importing = (...lines) => ["import { test } from '@playwright/test';", ...lines, "test('item', () => {});"].join('\n');
+const wait = 'export const pause = page => page.waitForTimeout(100);\n';
+const unfollowed = 'Could not follow a local import. Findings in imported files may be missing.';
+const unparseable = 'Skipped unreadable, oversized (>2 MiB) or unparseable imported file.';
+
+test('findings in an imported page object count like findings in a test', t => {
+  const {write, run} = project(t);
+  write('tests/a.spec.ts', importing("import { login } from '../pages/login';"));
+  write('pages/login.ts', `export async function login(page) {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.click('button', { force: true });
+  await page.waitForTimeout(100);
+}
+test('declared in a helper', () => {});`);
+  const result = run('--json', '--fail-on', 'warning');
+  assert.equal(result.status, 1, result.stderr);
+  const data = JSON.parse(result.stdout);
+  assert.deepEqual(data.findings.map(f => [f.file, f.rule, f.line, f.severity]), [
+    ['pages/login.ts', 'network-idle', 2, 'warning'],
+    ['pages/login.ts', 'forced-action', 3, 'warning'],
+    ['pages/login.ts', 'fixed-wait', 4, 'warning'],
+  ]);
+  assert.deepEqual([data.files, data.importedFiles, data.declarations, data.totals.warning], [1, 1, 1, 3]);
+  assert.match(run().stdout, /\n1 test file · 1 imported file · 1 static test declaration · 0 configs\n/);
+  write('tests/a.spec.ts', importing());
+  assert.equal(JSON.parse(run('--json').stdout).importedFiles, 0);
+  assert.match(run().stdout, /\n1 test file · 1 static test declaration · 0 configs\n/);
+});
+
+test('resolves every supported form of a local import and examines each file once', t => {
+  const {root, write} = project(t);
+  write('tests/a.spec.ts', importing("import a from '../lib/a.js';", "import steps from '../steps';",
+    "export * from '../lib/exported';", "const page = require('../lib/login.page');", "import('../lib/dynamic.mjs');"));
+  write('tests/b.spec.ts', importing("import a from '../lib/a';", "import './a.spec';"));
+  write('lib/a.ts', "import './b';\n" + wait);
+  write('lib/b.ts', "import './a';\n" + wait);
+  for (const file of ['steps/index.ts', 'lib/exported.tsx', 'lib/login.page.js', 'lib/dynamic.mts']) write(file, wait);
+  // A file with the extension takes precedence over a directory of the same name.
+  write('steps/index.js', wait);
+  write('lib/exported/index.ts', wait);
+  const data = scan(root);
+  assert.deepEqual(data.warnings, []);
+  assert.deepEqual([data.files, data.importedFiles], [2, 6]);
+  assert.deepEqual(data.findings.map(f => f.file),
+    ['lib/a.ts', 'lib/b.ts', 'lib/dynamic.mts', 'lib/exported.tsx', 'lib/login.page.js', 'steps/index.ts']);
+});
+
+test('ignores type-only imports, files without code, packages and imports of the configuration', t => {
+  const {root, write} = project(t);
+  write('playwright.config.ts', "import '@/setup'; import './helper'; export default {testDir: 'tests'}");
+  write('helper.ts', wait);
+  write('tests/a.spec.ts', importing("import type { A } from './missing';", "import { type B } from './missing';",
+    "export type { C } from './missing';", "import data from './data.json';", "const same = require('./data');",
+    "import './style.css';", "import { D } from './types';", "import { E } from './types.js';",
+    "import fs from 'node:fs';", "import _ from 'lodash';", "import x from '@scope/package';", "require(name);"));
+  for (const file of ['data.json', 'style.css', 'types.d.ts']) write('tests/' + file, '');
+  const data = scan(root);
+  assert.deepEqual(data.warnings, []);
+  assert.deepEqual(data.findings, []);
+  assert.equal(data.importedFiles, 0);
+});
+
+test('one scope warning covers all imports of a file that cannot be followed', t => {
+  const {root, file, write} = project(t);
+  const paths = ['@/pages/x', '../dist/x', '../../outside', './missing', './link', './linked/x'];
+  write('app/tests/a.spec.ts', importing(...paths.map(name => `import '${name}';`)));
+  for (const name of ['app/dist/x.ts', 'outside.ts', 'app/real/x.ts']) write(name, wait);
+  fs.symlinkSync(file('app/real/x.ts'), file('app/tests/link.ts'));
+  fs.symlinkSync(file('app/real'), file('app/tests/linked'));
+  const data = scan(path.join(root, 'app'));
+  assert.deepEqual(data.warnings, [{ file: 'tests/a.spec.ts', reason: unfollowed }]);
+  assert.deepEqual([data.findings, data.importedFiles], [[], 0]);
+  for (const name of [...paths, '~/x', '#x']) {
+    write('app/tests/a.spec.ts', importing(`import '${name}';`));
+    assert.equal(scan(path.join(root, 'app')).warnings.length, 1, name);
+  }
+});
+
+test('an imported file that cannot be examined produces its own warning', t => {
+  const {root, write} = project(t);
+  write('a.spec.ts', importing("import './broken';", "import './large';", "import './valid';"));
+  write('b.spec.ts', importing("import './broken';"));
+  write('broken.ts', '@');
+  write('large.ts', ' '.repeat(2 * 1024 * 1024 + 1));
+  write('valid.ts', wait);
+  const data = scan(root);
+  assert.deepEqual(data.warnings, ['broken.ts', 'large.ts'].map(file => ({ file, reason: unparseable })));
+  assert.deepEqual(data.findings.map(f => f.file), ['valid.ts']);
+  assert.equal(data.importedFiles, 1);
 });

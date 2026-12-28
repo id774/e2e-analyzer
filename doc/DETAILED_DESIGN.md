@@ -80,6 +80,44 @@ The scan then decides whether the file belongs to Playwright.
 A file that cannot be read or parsed is skipped. It produces a scope warning
 when its location indicates that it is a Playwright test.
 
+### Imported files
+
+The scan follows the imports of each counted test file, and then the imports of
+the files that it finds in this way. It recognizes `import` and `export`
+declarations, `require` calls, and dynamic `import` calls whose path is a
+literal string. Type-only imports are ignored.
+
+A path that starts with `./` or `../` is resolved in this order.
+
+1. The path itself.
+2. For a path that ends in `.js`, `.mjs`, `.cjs`, or `.jsx`, the matching
+   TypeScript file.
+3. The path with one of the extensions `ts`, `tsx`, `mts`, `cts`, `js`, `jsx`,
+   `mjs`, and `cjs`.
+4. An `index` file with one of these extensions in a directory of that name.
+
+A path that leads only to a declaration file or to another kind of file, such as
+JSON or CSS, is ignored. The size limit is the same as for test files.
+
+Each file is examined once. A file that is already counted as a test file is not
+examined again. All static rules apply to imported files with the same
+severities. Test declarations in imported files are not counted, and layer
+suggestions are not made for them. The files that a configuration file imports
+are not followed.
+
+An importing file produces one scope warning when at least one of its imports
+cannot be followed.
+
+- The path cannot be resolved.
+- The path leads outside the scanned directory, into a directory that the scan
+  skips, or through a symbolic link.
+- The path starts with `@/`, `~/`, or `#`, which indicates an alias.
+
+Any other path is treated as a package and is not followed. An imported file
+that cannot be read or parsed also produces a scope warning.
+
+### Missing tests
+
 The command ends with an error when it finds neither a usable test file nor a
 report.
 
@@ -122,6 +160,36 @@ terminal and HTML output call the `info` level a note.
 - Each failed test and each runner error in the report counts as an error.
 - Each flaky test and each scope warning counts as a warning.
 
+Findings are listed in the order of file, line, and column.
+
+## Baseline
+
+A baseline file is a JSON file with these fields.
+
+| Field | Content |
+|---|---|
+| `schemaVersion` | Version of the format, currently 1 |
+| `findings` | One entry with `file`, `rule`, and `count` for each file and rule |
+| `warnings` | One entry with `file`, `reason`, and `count` for each file and scope warning |
+
+`--update-baseline` writes the static findings and scope warnings of the current
+scan in a fixed order, so that the same findings always give the same file. An
+existing file does not need to be valid. The comparison below then uses the new
+file.
+
+With `--baseline`, the current numbers are compared with the file.
+
+- An entry covers as many items of the same file and rule, or of the same file
+  and scope warning, as its `count`. The remaining items are not covered.
+- Notes are covered in the same way as errors and warnings.
+- Failed tests, runner errors, and flaky tests are never covered.
+- Only the items that are not covered are compared with the threshold.
+- An entry whose `count` is higher than the current number is outdated. It is
+  reported and does not change the exit code.
+
+A baseline that is missing, larger than 2 MiB, not a regular file, or not valid
+ends the command with exit code 2 before the scan.
+
 ## Report summary
 
 ### Outcomes
@@ -159,6 +227,14 @@ test. Its message is reduced to one of these symptoms.
 Tests are grouped when they have the same symptom and the same locator. When
 the message has no locator, the source position of the error is used instead. A
 failure with neither stays in a group of its own.
+
+### Flaky tests
+
+Each test with the outcome `flaky` is listed with its location, its project, the
+number of retries, and the symptom of the last attempt that did not match the
+expected status. The symptom is determined as described in
+[Grouping of failures](#grouping-of-failures). Tests with more retries come
+first. Titles and messages are not copied.
 
 ### Timeouts
 
@@ -391,12 +467,18 @@ data with `--json`.
 | `version` | Version of the analyzer |
 | `configs` | Configuration files that were found |
 | `files`, `declarations` | Number of test files and test declarations |
+| `importedFiles` | Number of local files that were examined because tests import them |
 | `findings` | Static findings with `file`, `rule`, `line`, `column`, `severity`, `advice`, and `ms` when it is known |
 | `warnings` | Scope warnings with `file` and `reason` |
 | `report` | Path of the report that was used, or `null` |
-| `runtime` | Summary of the report, or `null` |
+| `runtime` | Summary of the report, or `null`. Its `flakyTests` field lists `file`, `line`, `project`, `retries`, and `symptom` of each flaky test |
 | `totals` | Number of `error`, `warning`, and `info` items |
+| `baseline` | Present only with `--baseline`. It contains `file`, `totals` for the items that are not covered, `increased`, and `outdated` |
 | `layers` | Present only with `--layers`. It contains `mode`, `model`, `requests`, and `rows` |
+
+Each entry of `baseline.increased` contains `file`, `rule` or `reason`,
+`severity`, the current `count`, and the number in the baseline as `known`.
+`baseline.outdated` is the number of outdated entries.
 
 `e2e-analyzer.html` shows the same result as a page.
 
@@ -445,7 +527,7 @@ time. Earlier runs are not moved or deleted.
 The `e2e-analyzer` command checks the output directory before it writes a file.
 It refuses a path that passes through a symbolic link. It also refuses to
 replace an existing output file that is a link or a special file, or that has
-another hard link.
+another hard link. The same rules apply when it writes a baseline.
 
 `cli.cjs analyze` refuses to write into the run directory that it reads. A run
 reference in `refs.json` can contain only letters, digits, underscores, and

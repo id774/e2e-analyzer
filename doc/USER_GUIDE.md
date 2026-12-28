@@ -1,11 +1,131 @@
 # User Guide
 
 This guide explains how to diagnose your own Playwright project and how to read
-the results. It assumes that you have cloned this repository and run `npm ci`,
-as described in [GETTING_STARTED.md](GETTING_STARTED.md). All options and
-default values are in [CONFIGURATION.md](CONFIGURATION.md).
+the results. All options and default values are in
+[CONFIGURATION.md](CONFIGURATION.md). To try the bundled demo first, follow
+[GETTING_STARTED.md](GETTING_STARTED.md).
 
 In the examples, your project is in `my-app` next to the clone.
+
+## Prepare the command
+
+This version is not published on npm. Use it from a clone of this repository.
+You need Git, Node.js 22 or newer, and npm.
+
+| Situation | Procedure |
+|---|---|
+| Diagnose projects on your own computer | [Run from a clone](#run-from-a-clone) |
+| Fix the version in the `package.json` of a project | [Install from a local package file](#install-from-a-local-package-file) |
+| Use a computer that cannot reach the npm registry | [Copy to an offline computer](#copy-to-an-offline-computer) |
+| Check pull requests | [Run in GitHub Actions](#run-in-github-actions) |
+
+Do not run `npx e2e-analyzer` in a project where this version is not
+installed. In that case, npm offers the package that is published from
+`ma-eguchi/e2e-analyzer` instead.
+
+### Run from a clone
+
+```sh
+git clone https://github.com/id774/e2e-analyzer.git
+cd e2e-analyzer
+npm ci --omit=dev
+node bin/e2e-analyzer.cjs ../my-app
+```
+
+`--omit=dev` leaves out Playwright, which only the bundled benchmark and the
+browser tests need. The reporter and `cli.cjs analyze` work even without this
+installation step.
+
+If the command reports that `@babel/parser` is not installed, run
+`npm ci --omit=dev` in the clone.
+
+On macOS and Linux, you can create a link to run the command from any
+directory. The directory that contains the link must be in your `PATH`.
+
+```sh
+mkdir -p ~/.local/bin
+ln -s "$PWD/bin/e2e-analyzer.cjs" ~/.local/bin/e2e-analyzer
+e2e-analyzer ../my-app
+```
+
+To update the clone, run these commands in it.
+
+```sh
+git pull
+npm ci --omit=dev
+```
+
+To keep using one version, check out its commit and install the dependencies
+again. Replace `<commit>` with the commit ID.
+
+```sh
+git checkout <commit>
+npm ci --omit=dev
+```
+
+### Install from a local package file
+
+Create a package file in the clone and install it in your project.
+
+```sh
+mkdir -p ../my-app/vendor
+npm pack --pack-destination ../my-app/vendor
+cd ../my-app
+npm install --save-dev ./vendor/e2e-analyzer-<version>.tgz
+npx --no -- e2e-analyzer .
+```
+
+Replace `<version>` with the version in the file name that `npm pack` prints.
+
+Commit the package file together with `package.json` and `package-lock.json`,
+so that `npm ci` works for other developers and in CI. The option `--no`
+prevents npm from downloading another package with the same name.
+
+The package file contains only the `e2e-analyzer` command. To measure hooks and
+operations, use the reporter and `cli.cjs` from the clone.
+
+### Copy to an offline computer
+
+Prepare the clone as described in [Run from a clone](#run-from-a-clone), and
+create an archive that includes `node_modules`. Run this command in the parent
+directory of the clone.
+
+```sh
+tar -czf e2e-analyzer.tar.gz --exclude=.git e2e-analyzer
+```
+
+Extract the archive on the other computer and run the command there. That
+computer needs Node.js 22 or newer, but it does not need npm or a network
+connection.
+
+```sh
+tar -xzf e2e-analyzer.tar.gz
+node e2e-analyzer/bin/e2e-analyzer.cjs my-app
+```
+
+### Run in GitHub Actions
+
+Check out this repository in a directory whose name starts with a period. The
+scan skips such directories. In a directory with another name, the scan would
+also count the sample tests of this repository.
+
+```yaml
+- uses: actions/checkout@v5
+- uses: actions/checkout@v5
+  with:
+    repository: id774/e2e-analyzer
+    ref: <commit>
+    path: .e2e-analyzer
+    persist-credentials: false
+- uses: actions/setup-node@v5
+  with:
+    node-version: 22
+- run: npm ci --omit=dev --prefix .e2e-analyzer
+- run: node .e2e-analyzer/bin/e2e-analyzer.cjs --no-report --fail-on error
+```
+
+Replace `<commit>` with a full commit ID, so that an update of this repository
+does not change the result of your job without notice.
 
 ## Scan your project
 
@@ -15,9 +135,11 @@ Run the command in the clone.
 node bin/e2e-analyzer.cjs ../my-app
 ```
 
-The command reads the source and does not run your tests or configuration. If
-it finds a Playwright JSON report in one of the usual places, it also
-summarizes that report. Use `--no-report` to inspect only the source.
+The command reads the source and does not run your tests or configuration. It
+reads the test files and the local files that they import, such as page objects
+and shared steps. If it finds a Playwright JSON report in one of the usual
+places, it also summarizes that report. Use `--no-report` to inspect only the
+source.
 
 To make a CI job fail when there are findings, set a threshold.
 
@@ -25,12 +147,15 @@ To make a CI job fail when there are findings, set a threshold.
 node bin/e2e-analyzer.cjs ../my-app --no-report --fail-on error
 ```
 
+If your project already has findings, see
+[Fail only on new findings](#fail-only-on-new-findings).
+
 ## Read the findings
 
-The first lines show the number of test files, static test declarations, and
-configuration files, and the total number of errors, warnings, and notes. Each
-rule then shows a suggestion and up to five locations. Use `--json` or `--out`
-to see all of them.
+The first lines show the number of test files, imported files, static test
+declarations, and configuration files, and the total number of errors, warnings,
+and notes. Each rule then shows a suggestion and up to five locations. Use
+`--json` or `--out` to see all of them.
 
 | Finding | What to do |
 |---|---|
@@ -42,7 +167,8 @@ to see all of them.
 | `skipped-test` | Review the skipped coverage and decide when to restore it |
 
 A scope warning means that the selection of files is uncertain, for example
-because the configuration is built dynamically. Check whether the number of
+because the configuration is built dynamically or because a test imports a local
+file through a path alias such as `@/pages/login`. Check whether the number of
 files matches your suite.
 
 A location is not a number of executions. A test in a loop or in several
@@ -62,9 +188,13 @@ node bin/e2e-analyzer.cjs ../my-app --input ../my-app/results.json
 ```
 
 The output then also contains the outcome of the recorded run, groups of
-similar failures, and the five slowest tests including retries. Start with the
-largest group of failures. Tests in one group share a symptom and a locator or
-source position, but they can still have different causes.
+similar failures, flaky tests, and the five slowest tests including retries.
+Start with the largest group of failures. Tests in one group share a symptom and
+a locator or source position, but they can still have different causes.
+
+A flaky test gave the expected result only after a retry. The output shows the
+number of retries, the location, the project, and the symptom of the last
+attempt without the expected result.
 
 The file recorded by the reporter of this repository can be used in the same
 way.
@@ -78,6 +208,37 @@ node bin/e2e-analyzer.cjs ../my-app --out ../my-app/diagnosis
 The command writes `e2e-analyzer.html` for reading and `e2e-analyzer.json` for
 other programs. It replaces existing files with the same names. The path must
 not contain a symbolic link.
+
+## Fail only on new findings
+
+A project that already has findings can record them in a baseline file. The
+threshold then applies only to findings that are not in the file.
+
+Create the file and commit it to your project.
+
+```sh
+node bin/e2e-analyzer.cjs ../my-app --no-report --baseline ../my-app/e2e-baseline.json --update-baseline
+```
+
+Use the same file in the CI job.
+
+```sh
+node bin/e2e-analyzer.cjs ../my-app --no-report --baseline ../my-app/e2e-baseline.json --fail-on warning
+```
+
+The baseline contains the number of findings for each file and rule, and the
+scope warnings. It does not contain line numbers, so moving code within a file
+does not create a new finding. When the number for a file and rule increases,
+the output shows the current number and the number in the baseline. It cannot
+tell which of the locations is new. A renamed file counts as a new file.
+
+Failed tests, flaky tests, and runner errors in a JSON report are never covered
+by the baseline.
+
+After you remove findings, run the command with `--update-baseline` again. The
+output tells you when the baseline contains more findings than the current
+source. Always scan the same directory, because the paths in the baseline are
+relative to it.
 
 ## Get test layer suggestions
 
@@ -141,7 +302,8 @@ time.
 
 ## Review the files before sharing
 
-- The output contains file paths and project names.
+- The output contains file paths and project names. A baseline file contains
+  file paths too.
 - `analyzer-report.json` keeps step names without changes. They can include
   values that a test passes to `fill`.
 - The timing report contains test titles, step names, and the first line of the
@@ -151,12 +313,20 @@ Do not commit or share these files until you have checked them.
 
 ## Limitations
 
-- Settings that are built dynamically, unusual file names, and helpers in other
-  files cannot be followed completely.
+- Settings that are built dynamically, unusual file names, and imports through
+  path aliases cannot be followed completely. An alias that looks like a package
+  name, such as `pages/login`, does not produce a scope warning.
 - The analyzer does not judge whether a changed test still detects defects.
   Check this yourself, for example by introducing a defect on purpose.
 - Matching names or positions do not prove that a prepared state can be reused
   safely. Check that the inputs and the state are independent.
+
+## Update to version 0.1.2
+
+Version 0.1.2 also examines the local files that your tests import. A CI job
+that uses `--fail-on` can therefore fail because of findings that earlier
+versions did not report. Correct these findings, or record them as described in
+[Fail only on new findings](#fail-only-on-new-findings).
 
 ## Update to version 0.1.1
 

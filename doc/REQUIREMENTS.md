@@ -33,6 +33,8 @@ The intended users are developers who maintain Playwright tests.
   without running them.
 - Report fixed waits, focused tests, forced actions, waits for network idle,
   serial suites, and skipped tests with a file, a line, and a severity.
+- Include the local files that the tests import, directly or through other
+  files, without running them.
 - Warn when the selection of files is uncertain.
 
 ### Report summary
@@ -40,8 +42,17 @@ The intended users are developers who maintain Playwright tests.
 - Read a report given by the user, or find one automatically.
 - Count outcomes and retries, group failures by symptom, and list the slowest
   tests.
+- Show the location, the number of retries, and the symptom of each flaky test.
 - Select no report when several are found automatically, and ask the user to
   choose one.
+
+### Baseline
+
+- Record the current static findings and scope warnings in a file when the user
+  asks for it.
+- Apply the threshold of the exit code only to items that the file does not
+  cover.
+- Never cover failed tests, flaky tests, or runner errors.
 
 ### Test layer suggestions
 
@@ -98,8 +109,8 @@ The intended users are developers who maintain Playwright tests.
 
 ### Safe output
 
-- The `e2e-analyzer` command does not write its reports through symbolic links,
-  hard links, or special files.
+- The `e2e-analyzer` command does not write its reports or a baseline through
+  symbolic links, hard links, or special files.
 - HTML reports escape all external text and can be read offline.
 
 ### Handling of information

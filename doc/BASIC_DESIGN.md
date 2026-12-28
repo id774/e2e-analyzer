@@ -20,9 +20,10 @@ writes.
 
 | Component | Responsibility |
 |---|---|
-| `bin/e2e-analyzer.cjs` | Passes the command line arguments to `lib/scan.cjs` |
+| `bin/e2e-analyzer.cjs` | Passes the command line arguments to `lib/scan.cjs` and reports a missing parser |
 | `lib/scan.cjs` | Parses the options of the command, runs the scan, and sets the exit code |
-| `lib/project.cjs` | Selects configuration, test, and report files and combines their findings |
+| `lib/baseline.cjs` | Reads and writes a baseline and compares it with the current findings |
+| `lib/project.cjs` | Selects configuration, test, imported, and report files and combines their findings |
 | `lib/inspect-source.cjs` | Parses source files, applies the static rules, and collects assertion evidence |
 | `lib/inspect-results.cjs` | Summarizes a Playwright JSON report and selects the error that represents a failure |
 | `lib/layers.cjs` | Suggests a test layer for each assertion |
@@ -51,6 +52,7 @@ project directory
        -> lib/inspect-source.cjs   findings, assertion evidence
        -> lib/inspect-results.cjs  summary of the JSON report
   -> lib/scan-report.cjs      severities and totals
+  -> lib/baseline.cjs         only with --baseline
   -> lib/layers.cjs           only with --layers
   -> terminal, e2e-analyzer.json, e2e-analyzer.html
 ```
@@ -83,9 +85,9 @@ cli.cjs demo | bench | faults
 
 - `bin/` and `cli.cjs` depend on `lib/`. No module in `lib/` depends on them.
 - The modules behind the `e2e-analyzer` command are `scan`, `scan-report`,
-  `project`, `inspect-source`, `inspect-results`, and `layers`. They do not
-  depend on the timing or benchmark modules, so the npm package contains only
-  these six.
+  `baseline`, `project`, `inspect-source`, `inspect-results`, and `layers`. They
+  do not depend on the timing or benchmark modules, so the npm package contains
+  only these seven.
 - `lib/analyze.cjs` uses `lib/inspect-results.cjs` to select the error that
   represents a failure. Both entry points therefore describe a timeout in the
   same way.
@@ -106,5 +108,7 @@ cli.cjs demo | bench | faults
   `app/server.cjs`.
 - External text is escaped before it is written to HTML.
 - Layer suggestions do not change severities, totals, or exit codes.
+- A baseline does not change severities or totals, and it does not hide a
+  finding. It changes only which items are compared with the threshold.
 - A benchmark run is judged from its raw report each time results are combined.
   The stored summary is not reused as evidence.
