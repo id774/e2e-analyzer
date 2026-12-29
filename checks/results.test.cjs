@@ -18,6 +18,7 @@
 // Version History:
 // v1.1 2026-12-29
 //      Verify that a deleted run does not withhold the result of the others.
+//      Verify a run without references and a report with a byte order mark.
 // v1.0 2026-12-28
 //      Initial release.
 
@@ -93,6 +94,26 @@ test('a fixed wait with no configured value shows the measured average', () => {
   const html = render({ diagnosis: analyze(report) });
   assert.match(html, /Measured average: 0\.302 s/);
   assert.doesNotMatch(html, /Configured total/);
+});
+
+test('a run without references and a report with a byte order mark can be analyzed', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'analyzer-'));
+  t.after(() => fs.rmSync(root, { recursive: true }));
+  t.mock.method(console, 'log', () => {});
+  const file = (...names) => path.join(root, ...names);
+  for (const [mode, key, heading] of [['faults', 'validation', 'Fault test results'], ['bench', 'benchmark', 'Checkout test run time']]) {
+    fs.mkdirSync(file(mode));
+    fs.writeFileSync(file(mode, 'run.json'),
+      JSON.stringify({ id: mode, options: { mode, warmup: 0, runs: 1, latencyMs: 0, workers: 1 }, environment: {}, entries: [] }));
+    diagnose(file(mode), file('out'));
+    const summary = JSON.parse(fs.readFileSync(file('out', 'summary.json'), 'utf8'));
+    assert.deepEqual(Object.keys(summary), [key]);
+    assert.equal(summary[key].ok, false);
+    assert.ok(fs.readFileSync(file('out', 'index.html'), 'utf8').includes(`<h1>${heading}</h1>`));
+  }
+  fs.writeFileSync(file('report.json'), '\uFEFF' + JSON.stringify(fixture(null, 'passed')));
+  diagnose(file('report.json'), file('out'));
+  assert.equal(JSON.parse(fs.readFileSync(file('out', 'summary.json'), 'utf8')).diagnosis.tests, 1);
 });
 
 test('runs that were deleted are left out of the combined result', t => {

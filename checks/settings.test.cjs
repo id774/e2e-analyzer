@@ -118,6 +118,19 @@ test('merges the arguments of defineConfig and stops at circular values', () => 
   assert.deepEqual(brief(circular), [['forbidOnly', 'unknown', []], ['trace', 'unknown', []], ['retries', 'unknown', [1], 'conditional']]);
 });
 
+test('merges the projects of defineConfig by their names', () => {
+  const merged = (base, code) => brief(review(imports + `const base = { forbidOnly: true, ${base} }; export default defineConfig(base, ${code});`));
+  const base = "projects: [{ name: 'a', retries: 5, use: { trace: 'on' } }]";
+  assert.deepEqual(merged(base, "{ projects: [{ name: 'b' }] }"), [['retries', 'review', [5]]]);
+  assert.deepEqual(merged(base, "{ projects: [{ name: 'a', retries: 1, use: { locale: 'en' } }] }"), []);
+  assert.deepEqual(merged(base, "{ projects: [{ name: 'a', use: { trace: 'off' } }] }"), [['trace', 'review', []], ['retries', 'review', [5]]]);
+  assert.deepEqual(merged(base, '{ projects: [{ name: other }] }'), [['retries', 'review', [5]]]);
+  assert.deepEqual(merged(base, '{ projects: other }'), [['retries', 'review', [5]]]);
+  assert.deepEqual(merged("projects: [{ retries: 5 }], use: { trace: 'on' }", '{ projects: [{ retries: 1 }] }'), []);
+  assert.deepEqual(merged("projects: [{ name: 'a', retries: 5 }], use: { trace: 'on' }", "{ projects: [{ name: 'a', workers: 1 }] }, { retries: 3 }"),
+    [['retries', 'review', [5]], ['workers', 'review', [1]], ['retries', 'review', [3]]]);
+});
+
 function project(t, config) {
   const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'pw-settings-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));

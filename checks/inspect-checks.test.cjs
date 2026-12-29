@@ -43,7 +43,9 @@ test('T01 reports an asynchronous call without await', () => {
     "page.getByRole('button').click();", "test.step('b', async () => {});", "expect(page).not.toHaveURL('/');",
     'expect.soft(page).toHaveTitle("a");', 'expect(load()).resolves.toBe(1);', 'expect(async () => {}).toPass();',
     'expect(response).toBeOK();', "this.page.press('a', 'Enter');", "dialog.locator('a').first().waitFor();",
-    "const button = page.getByRole('button'); button.first().click();", "page?.goto('/');", "(page as Page).reload();"])
+    "const button = page.getByRole('button'); button.first().click();", "page?.goto('/');", "(page as Page).reload();",
+    "const button = await page.getByRole('button'); button.click();", "const field = await dialog.locator('a').nth(1); field.fill('b');",
+    "const rows = await page.locator('a').all(); rows[0].click();", "(await page.getByRole('button')).click();"])
     assert.deepEqual(found(body(code)), ['missing-await'], code);
   assert.deepEqual(inspect(body("  page.getByRole('button')\n.click();")), [{ rule: 'missing-await', line: 3, column: 3 }]);
   for (const source of ["const { expect } = require('@playwright/test'); expect(a).toBeVisible();",
@@ -107,7 +109,8 @@ test('T06 accepts an error handler that uses the failure', () => {
 
 test('T07 reports a value that is read only once', () => {
   for (const code of ["expect(await page.getByText('a').isVisible()).toBe(true);", "expect(await page.locator('a').count()).toBeGreaterThan(1);",
-    "expect.soft(await this.page.textContent('a')).not.toContain('b');", "const row = page.locator('a'); expect(await row.innerText()).toBe('b');"])
+    "expect.soft(await this.page.textContent('a')).not.toContain('b');", "const row = page.locator('a'); expect(await row.innerText()).toBe('b');",
+    "const field = await page.getByTestId('a'); expect(await field.inputValue()).toBe('b');"])
     assert.deepEqual(found(body(code)), ['one-shot-check'], code);
   assert.deepEqual(inspect(body("  expect(await page.isVisible('a')).toBe(true);")), [{ rule: 'one-shot-check', line: 3, column: 3 }]);
 });
@@ -117,6 +120,7 @@ test('T08 accepts a value that is read again or does not come from the page', ()
   for (const code of [`await expect(async () => { ${check} }).toPass();`, `const run = async () => { ${check} }; await expect(run).toPass();`,
     `await expect.poll(async () => { ${check} return 1; }).toBe(1);`, "await expect.poll(async () => await page.isVisible('a')).toBe(true);",
     'expect(await load()).toBe(1);', "const text = await page.textContent('a'); expect(text).toBe('b');",
+    "const list = await page.locator('a').evaluateAll(read); list.fill(0);", "const box = await page.locator('a').boundingBox(); box.clear();",
     "expect((await page.textContent('a')).trim()).toBe('b');", "expect(await page.title()).toBe('a');"])
     assert.deepEqual(found(body(code)), [], code);
 });
@@ -143,6 +147,8 @@ test('T10 accepts a test that verifies something or that cannot be examined comp
   const steps = "await page.goto('/'); await page.click('a');";
   for (const source of [tests(''), tests('await page.waitForTimeout(10); await page.waitForLoadState();'), tests('await page.waitForNavigation();'),
     imports + `test.skip('a', async ({ page }) => { ${steps} });`, imports + `test.fixme('a', async ({ page }) => { ${steps} });`,
+    // An expected failure passes only when an operation fails.
+    imports + `test.fail('a', async ({ page }) => { ${steps} });`, imports + `test.fail.only('a', async ({ page }) => { ${steps} });`,
     tests(steps + ' await check(page);', "async function check(page) { await expect(page).toHaveURL('/'); }"),
     tests(steps + ' await check(page);', "import { check } from './check';"), tests(steps + ' await page.context().storageState({ path });'),
     tests(steps + " await page.waitForURL('/home');"), tests(steps + " await page.locator('b').waitFor();"),

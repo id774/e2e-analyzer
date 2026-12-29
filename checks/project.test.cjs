@@ -19,7 +19,7 @@
 // Version History:
 // v1.1 2026-12-29
 //      Verify imported files, custom test functions, and the exit code for a
-//      missing parser.
+//      missing parser. Verify the configuration of component tests.
 // v1.0 2026-12-28
 //      Initial release.
 
@@ -100,6 +100,21 @@ test('scans the config directory for a project that does not set testDir', t => 
   const data = JSON.parse(result.stdout);
   assert.equal(data.files, 2);
   assert.equal(data.findings.find(f => f.rule === 'focused-test').file, 'e2e/b.spec.ts');
+});
+
+test('reads the configuration of component tests', t => {
+  for (const name of ['playwright-ct.config.ts', 'playwright-ct.ci.config.js']) {
+    const {write, run} = project(t);
+    write(name, "export default {testDir:'src', retries: 5}");
+    write('src/a.spec.ts', "import { check } from './check'; check.only('item', () => {});");
+    write('src/check.ts', "import { test } from '@playwright/experimental-ct-react'; export const check = test.extend({});");
+    const result = run('--json', '--fail-on', 'error');
+    assert.equal(result.status, 1, result.stderr);
+    const data = JSON.parse(result.stdout);
+    assert.deepEqual(data.configs, [name]);
+    assert.deepEqual(data.findings.map(f => [f.file, f.rule]), [['src/a.spec.ts', 'focused-test']]);
+    assert.equal(data.settings.find(s => s.setting === 'retries').state, 'review');
+  }
 });
 
 test('report-only diagnosis, invalid reports, and usage errors have distinct outcomes', t => {
