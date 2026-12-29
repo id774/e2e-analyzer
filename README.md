@@ -51,16 +51,33 @@ the test files and the local files that they import, such as page objects.
 |---|---|
 | `fixed-wait` | A call to `waitForTimeout` |
 | `focused-test` | A test or suite marked with `.only` |
+| `missing-await` | An assertion, an operation, or a `test.step` that is not awaited |
 | `forced-action` | An action that uses `force: true` |
 | `network-idle` | A wait for `networkidle` |
+| `swallowed-assertion` | An assertion whose failure an error handler ignores |
+| `one-shot-check` | An assertion on a value that is read from the page only once |
 | `serial-suite` | A suite that is set to run serially |
 | `skipped-test` | A test or suite that is declared as skipped |
+| `no-assertion` | A test that operates a page without verifying a result |
+
+The command also reviews the `retries`, `workers`, `timeout`, `forbidOnly`, and
+`trace` settings of the Playwright configuration without running it.
 
 With a Playwright JSON report, the command also groups failures that share a
-symptom, shows where the flaky tests are, and lists the five slowest tests. With
-`--baseline`, a CI job fails only when there are findings that are not recorded
-in a baseline file. With `--layers`, the command suggests whether each assertion
-belongs in a unit, integration, or end-to-end test.
+symptom, shows where the flaky tests are, and lists the five slowest tests. It
+shows how the tests that contain a finding ended, and how long a fixed wait took
+when the report records it.
+
+These options add further functions.
+
+- With `--history`, the command compares the report with earlier runs and shows
+  new failures, unstable tests, and slower tests.
+- With `--diff`, it shows the findings on the lines that a change adds. With
+  `--annotate`, it prints findings as GitHub Actions annotations.
+- With `--baseline`, a CI job fails only when there are findings that are not
+  recorded in a baseline file.
+- With `--layers`, the command suggests whether each assertion belongs in a
+  unit, integration, or end-to-end test.
 
 The timing analysis finds the following from a recorded run.
 
@@ -127,8 +144,11 @@ node bin/e2e-analyzer.cjs ../my-app --input ../my-app/results.json --out ../my-a
 | `--no-report` | Disable automatic report discovery |
 | `--out DIR` | Write `e2e-analyzer.html` and `e2e-analyzer.json` |
 | `--layers MODE` | Suggest test layers with `preview` (local rules) or `openai` (sends matcher and signal labels to OpenAI) |
+| `--history DIR` | Compare the report with the earlier Playwright JSON reports in this directory |
+| `--diff FILE` | Show the findings on the lines that this unified diff adds |
 | `--baseline FILE` | Apply `--fail-on` only to findings that are not in this file |
 | `--update-baseline` | Write the current findings to the `--baseline` file |
+| `--annotate` | Print the findings as GitHub Actions annotations |
 | `--json` | Print the complete JSON summary to standard output |
 | `--fail-on LEVEL` | Select the threshold for exit code 1: `none` (default), `error`, or `warning` |
 | `-h`, `--help` | Show the help text |
@@ -186,6 +206,11 @@ verification.
 - Settings that are built dynamically, tests that a function in another file
   defines, and unusual path aliases cannot be followed completely. The command
   prints a warning when it detects that the selection of files is uncertain.
+- `no-assertion` does not report a test that calls a function which the scan
+  cannot examine, such as an imported function or a method of a page object,
+  because that function can contain an assertion.
+- The recorded result of a test that contains a finding does not show that the
+  finding caused it.
 - Failures with the same symptom can have different causes.
 - The output contains file paths and project names. A file recorded by the
   reporter also keeps step names, which can include the values passed to `fill`.

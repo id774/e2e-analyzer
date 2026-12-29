@@ -21,14 +21,17 @@ writes.
 | Component | Responsibility |
 |---|---|
 | `bin/e2e-analyzer.cjs` | Passes the command line arguments to `lib/scan.cjs` and reports a missing parser |
-| `lib/scan.cjs` | Parses the options of the command, runs the scan, and sets the exit code |
+| `lib/scan.cjs` | Parses and checks the options of the command, runs the scan, and sets the exit code |
 | `lib/baseline.cjs` | Reads and writes a baseline and compares it with the current findings |
-| `lib/project.cjs` | Selects configuration, test, imported, and report files and combines their findings |
+| `lib/history.cjs` | Reads the reports of earlier runs and compares them with the current run |
+| `lib/diff.cjs` | Reads a unified diff and selects the findings on added lines |
+| `lib/project.cjs` | Selects configuration, test, imported, and report files and combines their findings and settings |
 | `lib/resolve.cjs` | Finds the file that an import refers to, including path aliases and workspace packages |
-| `lib/inspect-source.cjs` | Parses source files, recognizes tests, applies the static rules, and collects assertion evidence |
-| `lib/inspect-results.cjs` | Summarizes a Playwright JSON report and selects the error that represents a failure |
+| `lib/inspect-source.cjs` | Parses source files, recognizes tests, applies the static rules, reads the reviewed settings, and collects assertion evidence |
+| `lib/inspect-results.cjs` | Summarizes a Playwright JSON report, extracts its tests and fixed waits, and selects the error that represents a failure |
+| `lib/relate.cjs` | Matches recorded tests and fixed waits with the static findings |
 | `lib/layers.cjs` | Suggests a test layer for each assertion |
-| `lib/scan-report.cjs` | Assigns severities and writes the terminal, JSON, and HTML output of the command |
+| `lib/scan-report.cjs` | Assigns severities and advice and writes the terminal, JSON, and HTML output and the annotations of the command |
 | `cli.cjs` | Parses the arguments for timing analysis and benchmarks |
 | `lib/reporter.cjs` | Records attempts, hooks, and nested steps in the inspected project |
 | `lib/analyze.cjs` | Analyzes the timing of a recorded run |
@@ -51,12 +54,15 @@ writes.
 project directory
   -> lib/project.cjs          select files
        -> lib/resolve.cjs          files that tests import
-       -> lib/inspect-source.cjs   findings, assertion evidence
-       -> lib/inspect-results.cjs  summary of the JSON report
+       -> lib/inspect-source.cjs   findings, settings, assertion evidence
+       -> lib/inspect-results.cjs  summary and tests of the JSON report
+       -> lib/relate.cjs           findings in recorded tests
   -> lib/scan-report.cjs      severities and totals
+  -> lib/history.cjs          only with --history
+  -> lib/diff.cjs             only with --diff
   -> lib/baseline.cjs         only with --baseline
   -> lib/layers.cjs           only with --layers
-  -> terminal, e2e-analyzer.json, e2e-analyzer.html
+  -> terminal, annotations, e2e-analyzer.json, e2e-analyzer.html
 ```
 
 ### Timing analysis
@@ -87,9 +93,9 @@ cli.cjs demo | bench | faults
 
 - `bin/` and `cli.cjs` depend on `lib/`. No module in `lib/` depends on them.
 - The modules behind the `e2e-analyzer` command are `scan`, `scan-report`,
-  `baseline`, `project`, `resolve`, `inspect-source`, `inspect-results`, and
-  `layers`. They do not depend on the timing or benchmark modules, so the npm
-  package contains only these eight.
+  `baseline`, `history`, `diff`, `project`, `resolve`, `inspect-source`,
+  `inspect-results`, `relate`, and `layers`. They do not depend on the timing or
+  benchmark modules, so the npm package contains only these eleven.
 - `lib/analyze.cjs` uses `lib/inspect-results.cjs` to select the error that
   represents a failure. Both entry points therefore describe a timeout in the
   same way.
@@ -110,6 +116,13 @@ cli.cjs demo | bench | faults
   `app/server.cjs`.
 - External text is escaped before it is written to HTML.
 - Layer suggestions do not change severities, totals, or exit codes.
+- The configuration review, the findings in recorded tests, the comparison with
+  earlier runs, and the findings on changed lines do not change severities,
+  totals, or exit codes. They do not state the cause of a failure.
+- The scan starts no process. The user creates a diff with Git and passes it as
+  a file.
+- The ID that Playwright gives to a test is used only to match runs and does not
+  appear in the output.
 - A baseline does not change severities or totals, and it does not hide a
   finding. It changes only which items are compared with the threshold.
 - A benchmark run is judged from its raw report each time results are combined.

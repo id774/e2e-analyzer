@@ -34,7 +34,10 @@
     "lib/resolve.cjs",
     "lib/inspect-source.cjs",
     "lib/inspect-results.cjs",
-    "lib/layers.cjs"
+    "lib/layers.cjs",
+    "lib/relate.cjs",
+    "lib/history.cjs",
+    "lib/diff.cjs"
   ],
   "engines": {
     "node": ">=22"

@@ -41,6 +41,14 @@ warnings.
   files is approximate, because the configuration builds its projects
   dynamically.
 
+The section `Configuration review` shows three settings. They are advice and are
+not counted as warnings.
+
+- `forbidOnly` is not set in `playwright.config.cjs`.
+- `workers` is 1, because the benchmark runs one test at a time by default.
+- `trace` is shown as `unknown`. It is set to `off`, but the scan cannot read
+  the projects, which could set another value.
+
 ## 4. Install Chromium
 
 ```sh

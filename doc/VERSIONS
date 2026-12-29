@@ -15,6 +15,17 @@ v0.1.2 (Release Date: TBD)
 - Return exit code 2 with an instruction when @babel/parser is not installed.
 - Keep benchmark results usable after an earlier run is deleted, and show setup
   hooks that were not recorded as not measured.
+- Report missing await keywords, ignored assertion failures, checks that read a
+  value only once, and tests that operate a page without verifying a result.
+- Review the retries, workers, time limits, forbidOnly, and trace settings of
+  the Playwright configuration.
+- Show how the tests that contain a finding ended, and how long a fixed wait
+  took when the report records it.
+- Add --history, which compares a run with earlier reports and shows new
+  failures, unstable tests, and slower tests.
+- Add --diff and --annotate, which show the findings on changed lines and print
+  them as GitHub Actions annotations.
+- Refuse a repeated --input option instead of using only the last report.
 
 v0.1.1 (2026-12-28)
 -------------------
