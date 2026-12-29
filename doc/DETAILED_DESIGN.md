@@ -41,6 +41,7 @@ A configuration file is parsed and never run. The scan follows literal values,
 
 - `testDir`, both at the top level and in each project.
 - `outputFile` of a `json` reporter.
+- The settings of the [configuration review](#configuration-review).
 
 The directories to scan are determined as follows.
 
@@ -224,11 +225,15 @@ asks the user to select one with `--input`.
 | Rule | Severity | Condition |
 |---|---|---|
 | `focused-test` | error | A Playwright test or suite call ends with `.only` |
+| `missing-await` | error | A statement consists of an assertion that waits, an operation, or a `test.step` without `await`. See [Missing await](#missing-await) |
 | `fixed-wait` | warning | `waitForTimeout` is called. A numeric literal is recorded as `ms` |
 | `forced-action` | warning | `force: true` is passed to `click`, `dblclick`, `tap`, `hover`, `fill`, `clear`, `check`, `uncheck`, `setChecked`, `selectOption`, `selectText`, `dragTo`, or `dragAndDrop` |
 | `network-idle` | warning | `waitForLoadState('networkidle')` is called, or `waitUntil: 'networkidle'` is passed to a navigation method |
+| `swallowed-assertion` | warning | The error handler of an assertion ignores its failure. See [Ignored failures](#ignored-failures) |
+| `one-shot-check` | warning | An assertion checks a value that was read from the page once. See [Values that are read once](#values-that-are-read-once) |
 | `serial-suite` | info | `describe.serial` is used, or `describe.configure` sets the `serial` mode |
 | `skipped-test` | info | A test or suite is declared with `.skip` or `.fixme`. A conditional `test.skip` inside a test is not reported |
+| `no-assertion` | info | A test operates a page and nothing indicates that it verifies a result. See [Tests without an assertion](#tests-without-an-assertion) |
 
 A finding contains the rule, file, line, and column. Lines and columns start at
 one. A test declaration in a loop counts once.
@@ -239,7 +244,151 @@ terminal and HTML output call the `info` level a note.
 - Each failed test and each runner error in the report counts as an error.
 - Each flaky test and each scope warning counts as a warning.
 
-Findings are listed in the order of file, line, and column.
+Findings are listed in the order of file, line, and column. At the same
+position, `missing-await`, `no-assertion`, `one-shot-check`, and
+`swallowed-assertion` follow the other rules in this order.
+
+## Ineffective checks
+
+The rules `missing-await`, `swallowed-assertion`, `one-shot-check`, and
+`no-assertion` apply only to the following calls, so that the synchronous
+assertions of other test libraries are not reported.
+
+An assertion is a matcher after `expect(...)`, `expect.soft(...)`, or
+`expect.poll(...)`, also with `.not`, `.resolves`, or `.rejects`. The file must
+obtain `expect` from Playwright or from a local file. In a file of a selected
+test directory, any package other than another test runner is accepted too. A
+global `expect` is not examined.
+
+A Playwright target is one of these expressions.
+
+- The identifier `page`, or a member of that name such as `this.page`.
+- A chain of calls that contains `locator`, `frameLocator`, or `contentFrame`.
+- A chain of calls that contains a method whose name starts with `getBy`. It
+  must start at a target, or the file must obtain `test` or `expect` as
+  described above.
+- A `const` variable whose value is such a locator, and a chain that starts at
+  it.
+
+An assertion that waits uses one of the matchers for a page, a locator, or a
+response, such as `toBeVisible`, `toHaveText`, `toHaveURL`, or `toBeOK`, or it
+uses `toPass`. Any matcher after `expect.poll`, `.resolves`, or `.rejects` also
+belongs to this group.
+
+### Missing await
+
+A finding is reported when a whole statement is one of these calls and nothing
+handles the returned promise. `await`, `void`, `return`, `then`, `catch`, and
+`finally` count as handling it.
+
+- An assertion that waits.
+- One of these methods of a Playwright target: the actions listed for
+  `forced-action`, `goto`, `reload`, `goBack`, `goForward`, `setContent`,
+  `press`, `pressSequentially`, `type`, `setInputFiles`,
+  `scrollIntoViewIfNeeded`, `focus`, `blur`, `dispatchEvent`, `waitFor`,
+  `waitForTimeout`, `waitForLoadState`, `waitForNavigation`, `waitForURL`,
+  `waitForSelector`, `waitForResponse`, `waitForRequest`, `waitForEvent`, and
+  `waitForFunction`.
+- `step` of a recognized test function.
+
+A call that is assigned to a variable, is an element of an array or an argument,
+or is the result of an arrow function without a block is not reported.
+
+### Ignored failures
+
+A finding is reported for each assertion in one of these places. The handler
+ignores a failure when its block is empty or contains only calls of `console`
+methods.
+
+- Directly in the block of a `try` statement whose `catch` block ignores the
+  failure. An assertion in a nested function is not included.
+- Before `.catch(...)` with a function written there that ignores the failure.
+
+`expect.soft` is not reported, because Playwright records its failure.
+
+### Values that are read once
+
+A finding is reported when the argument of an assertion directly awaits one of
+these methods of a Playwright target and the matcher does not wait:
+`isVisible`, `isHidden`, `isEnabled`, `isDisabled`, `isChecked`, `isEditable`,
+`textContent`, `innerText`, `inputValue`, `getAttribute`, `count`,
+`allTextContents`, and `allInnerTexts`.
+
+A function that `expect.poll` or `toPass` repeats is not examined. A value that
+is stored in a variable first is not reported.
+
+### Tests without an assertion
+
+A finding is reported at the declaration of a test when all of these conditions
+are met. Declarations in imported files are not examined.
+
+- The file contains the callback of the test.
+- The test is not declared with `skip` or `fixme`.
+- The test calls an action or a navigation method, `press`,
+  `pressSequentially`, `type`, `setInputFiles`, or `dispatchEvent` of a
+  Playwright target at least once.
+- The callback, the functions of the same file that it calls, and the
+  `afterEach` callbacks of the file contain no sign of a verification.
+
+These are the signs of a verification.
+
+- An assertion or a `throw` statement.
+- A call of `waitFor`, `waitForURL`, `waitForSelector`, `waitForResponse`,
+  `waitForRequest`, `waitForEvent`, or `waitForFunction`.
+- A call of `storageState`, because a test that saves a login state prepares
+  other tests.
+- A call of a function or method that the scan cannot examine, such as an
+  imported function, a method of a page object, or a function that is passed as
+  an argument. It can contain an assertion.
+
+The standard objects of JavaScript, `console`, `process`, `setTimeout`, the
+methods of the Playwright objects `page`, `context`, `browser`, and `request`,
+and `step`, `info`, `setTimeout`, and `slow` of a test function are known and
+are not such a sign.
+
+## Configuration review
+
+The scan reads these settings from each configuration file. The result is advice
+and is not a finding. It does not change the totals or the exit code, and it is
+neither recorded in a baseline nor annotated.
+
+| Setting | Location | Values to review |
+|---|---|---|
+| `retries` | Top level and each project | 3 or more |
+| `workers` | Top level and each project | 1 |
+| `timeout` | Top level and each project | 0, which means no limit, or more than 120000 ms |
+| `forbidOnly` | Top level | Not set, or only `false` |
+| `trace` | `use` at the top level and in each project | Not set, or only `off`, in all of these places |
+
+`expect.timeout` and the `timeout` of `webServer` are not reviewed.
+
+Values are followed as described in [Configuration files](#configuration-files).
+The last value of a repeated setting is used.
+
+- Numbers that are combined with `*` and `+` are calculated.
+- Both branches of a condition are read. For `??`, `||`, and `&&`, the side that
+  can be read counts as one of the branches. A spread object with a condition is
+  read in the same way.
+- `undefined` counts as not set.
+- `trace` can be a string or an object with `mode`.
+- An element of `devices` from Playwright contains none of these settings.
+
+The state is determined as follows.
+
+- `retries`, `workers`, and `timeout` are `review` when at least one value that
+  was read is in the table above. Without such a value, the state is `unknown`
+  when a branch cannot be read. A setting that is missing is not shown.
+- `forbidOnly` is not shown when a branch is `true` or cannot be read, as in
+  `!!process.env.CI`. It is `unknown` when it is not found and the top level
+  contains a spread object that cannot be read.
+- `trace` is shown at most once for each configuration file. It is not shown
+  when any branch has a value other than `off`. Otherwise it is `unknown` when a
+  part of the top level, of `use`, or of `projects` cannot be read.
+
+An entry is located at the setting, or at the configuration object when the
+setting is missing. The same setting at the same position is shown once. Entries
+are listed in the order of file, line, and column, and then in the order of the
+table. A configuration file that cannot be parsed has no entry.
 
 ## Baseline
 
@@ -338,6 +487,145 @@ A project name is kept when it consists of up to 100 letters, digits, spaces,
 and the characters `_`, `(`, `)`, `.`, and `-`. A name that contains a word
 such as `token` or `password`, or a sequence of 36 or more identifier
 characters, becomes `unknown`.
+
+## Findings in recorded tests
+
+When a report is used and at least one test file was found, the static findings
+are connected with the recorded tests. The connection does not change
+severities, totals, or the exit code, and it does not show a cause.
+
+### Matching of tests
+
+A standard JSON report states file names relative to `testDir`, and
+`lib/reporter.cjs` states them relative to the working directory of the run. A
+scanned file is therefore a candidate when its path is the recorded name or ends
+with a slash and the recorded name.
+
+- A test is matched when exactly one candidate has a declaration in the recorded
+  line. This is the line of `test` or of the last member, such as `fail`.
+- When that line has several declarations, the recorded column selects one of
+  them. Without a clear selection, the test is not matched.
+- Several recorded tests can belong to one declaration, for example in a loop or
+  in several projects.
+- Skipped tests are left out, because they did not run.
+
+### Findings of a test
+
+A finding belongs to a test in one of these cases.
+
+- It is located in the call that declares the test, or in a function of the same
+  file that the call uses as its callback.
+- It is a `fixed-wait` finding, and its position is that of a recorded fixed
+  wait. This also applies to imported files.
+
+A recorded fixed wait is a step of the category `pw:api` whose title starts with
+`Wait for timeout` or contains `waitForTimeout`, at any depth. Playwright
+records the position of the name `waitForTimeout`.
+
+`focused-test`, `skipped-test`, and `serial-suite` are left out, because they
+concern the selection and order of tests.
+
+Findings with more failed and flaky tests come first, and then those with a
+longer measured waiting time. An unknown time comes last. The order of files,
+lines, and columns decides between equal entries. The terminal shows the first
+five.
+
+## Comparison with earlier runs
+
+`--history` reads the reports in a directory and compares them with the current
+report. The comparison does not change severities, totals, or the exit code.
+
+### Reports of earlier runs
+
+All regular files with the extension `.json` that are directly in the directory
+are read, up to 100 files of 64 MiB each. Subdirectories, symbolic links, and
+files whose names start with a period are ignored. A JSON file without a
+`suites` array is not a Playwright report and is ignored, and the current report
+is left out. A directory without an earlier report is valid.
+
+The value `stats.startTime` determines the order. Every report must have a
+different start time, and the current report must be the latest. Otherwise the
+command ends with exit code 2, as it does for a file that is not a valid report.
+
+### Identity of a test
+
+Two records belong to the same test when the ID that Playwright gives to it and
+the project are the same. The ID does not depend on the line of the test. A test
+without an ID is not compared. The same applies to a test whose ID and project
+appear more than once in one of the reports. IDs are not written to the output.
+
+### Verdicts
+
+Skipped tests are not observations. Only tests that ran in the current report
+are compared.
+
+| Verdict | Condition |
+|---|---|
+| `new` failure | The test failed, and it passed or was flaky in its latest earlier observation |
+| `continuing` failure | The test failed, and it also failed in its latest earlier observation |
+| `undetermined` failure | The test failed, and it has no earlier observation |
+| Unstable | The observations, including the current one, contain both a pass and a failure. A flaky result counts as both |
+| Slower | The current duration is at least 1.5 times the median of the earlier ones and at least 1000 ms longer |
+
+- The failure rate and the flaky rate are the shares of `failed` and `flaky`
+  results. They are calculated from five or more observations, including the
+  current one, and are `null` otherwise.
+- A duration is compared only when the test passed at the first attempt now and
+  in at least five earlier runs. Only those earlier runs are used. When no test
+  can be compared, the list is `null` and not empty.
+- The median is calculated as described in [Statistics](#statistics).
+
+Failures are listed in the order of the table, then by file and line. Unstable
+tests with more failed and flaky results come first, and slower tests with a
+greater difference to the median come first. The terminal shows five entries of
+each list.
+
+## Findings on changed lines
+
+### Diff
+
+`--diff` reads a unified diff of up to 64 MiB from a regular file and selects
+the static findings that are located on added lines. The selection does not
+change the exit code.
+
+- Paths have the prefixes `a/` and `b/` and are relative to the scanned
+  directory. Quoted paths are decoded as UTF-8.
+- The line numbers in the header of a hunk determine where it ends, so an added
+  line that looks like a file header is not mistaken for one.
+- Deleted lines, renamed files without other changes, and binary files add no
+  line. An empty file is a valid diff without added lines.
+- A file with added lines must exist in the scanned directory. A path that is
+  absolute or leads outside of it ends the command with exit code 2.
+- Combined diffs of merge commits are not supported.
+
+The terminal shows the first five findings.
+
+### Annotations
+
+`--annotate` prints workflow commands of GitHub Actions after the ordinary
+output.
+
+```text
+::<command> file=<path>,line=<line>,col=<column>,title=E2E Analyzer <rule>::<advice>
+```
+
+- `error`, `warning`, and `info` findings use the commands `error`, `warning`,
+  and `notice`.
+- With `--diff`, only the findings on added lines are printed. With
+  `--baseline`, only findings whose file and rule are listed in
+  `baseline.increased` are printed. Both conditions apply when both options are
+  given.
+- Up to ten commands of each kind are printed, because GitHub shows ten for one
+  step. Errors come first, then warnings, and then notices, each in the order of
+  the findings.
+- The path is relative to `GITHUB_WORKSPACE`, or to the working directory when
+  this variable is not set. When the scanned directory is outside of it, the
+  path is relative to the scanned directory.
+- `%`, carriage returns, and line feeds are replaced with `%25`, `%0D`, and
+  `%0A`. In the path and the title, `:` and `,` are also replaced with `%3A` and
+  `%2C`. Other control characters are replaced with a question mark.
+
+Nothing is printed when no finding is selected.
 
 ## Test layer suggestions
 
@@ -551,16 +839,50 @@ data with `--json`.
 | `files`, `declarations` | Number of test files and test declarations |
 | `importedFiles` | Number of local files that were examined because tests import them |
 | `findings` | Static findings with `file`, `rule`, `line`, `column`, `severity`, `advice`, and `ms` when it is known |
+| `settings` | Entries of the configuration review with `file`, `line`, `column`, `setting`, `state`, `values`, `conditional`, and `advice` |
 | `warnings` | Scope warnings with `file` and `reason` |
 | `report` | Path of the report that was used, or `null` |
 | `runtime` | Summary of the report, or `null`. Its `flakyTests` field lists `file`, `line`, `project`, `retries`, and `symptom` of each flaky test |
+| `related` | Findings in recorded tests, or `null` when no report or no test file was found |
 | `totals` | Number of `error`, `warning`, and `info` items |
+| `history` | Present only with `--history`. Comparison with earlier runs |
+| `diff` | Present only with `--diff`. It contains the diff as `file`, the number of files with added lines as `files`, the selected `findings`, and their `totals` |
 | `baseline` | Present only with `--baseline`. It contains `file`, `totals` for the items that are not covered, `increased`, and `outdated` |
 | `layers` | Present only with `--layers`. It contains `mode`, `model`, `requests`, and `rows` |
 
 Each entry of `baseline.increased` contains `file`, `rule` or `reason`,
 `severity`, the current `count`, and the number in the baseline as `known`.
 `baseline.outdated` is the number of outdated entries.
+
+In an entry of `settings`, `state` is `review` or `unknown`. `values` contains
+the values that were read and is empty when the setting is missing.
+`conditional` is `true` when the value depends on a condition.
+
+`related` contains these fields.
+
+| Field | Content |
+|---|---|
+| `matched`, `unmatched` | Number of tests that ran and were or were not matched with a declaration |
+| `items` | Findings with at least one recorded test. Each contains `file`, `line`, `column`, `rule`, the number of `tests`, and how many of them `failed` or were `flaky` |
+
+Each item also contains `calls`, the number of recorded calls of a fixed wait in
+all attempts, and `waitMs`, their measured time. `calls` is `null` for other
+rules and when the report does not record the positions of steps. `waitMs` is
+also `null` when a duration is unknown.
+
+`history` contains these fields.
+
+| Field | Content |
+|---|---|
+| `directory` | Directory of the earlier reports |
+| `runs` | Number of earlier reports |
+| `tests`, `notCompared` | Number of current tests with and without an earlier observation that can be used |
+| `failures` | Failed tests with `file`, `line`, `project`, `symptom`, `state`, and the number of failed runs in a row as `runs` |
+| `unstable` | Unstable tests with `file`, `line`, `project`, `observed`, `failed`, `flaky`, `failureRate`, and `flakyRate` |
+| `slower` | Slower tests with `file`, `line`, `project`, `durationMs`, and `medianMs`, or `null` when no duration can be compared |
+
+`diff.file` and `history.directory` are reduced to the last name when they are
+outside the scanned directory.
 
 `e2e-analyzer.html` shows the same result as a page.
 

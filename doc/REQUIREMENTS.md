@@ -18,7 +18,12 @@ The intended users are developers who maintain Playwright tests.
 ## Current scope
 
 - Static diagnosis of Playwright test source and configuration files.
+- Review of settings in the Playwright configuration.
 - Summary of a Playwright JSON report.
+- Connection of static findings with recorded tests, and comparison of a run
+  with earlier runs.
+- Selection of the findings on changed lines, and annotations for GitHub
+  Actions.
 - Suggestions for the test layer of each assertion.
 - Timing analysis of a run recorded with the bundled reporter.
 - Benchmark and fault verification of the bundled sample shop.
@@ -33,6 +38,13 @@ The intended users are developers who maintain Playwright tests.
   without running them.
 - Report fixed waits, focused tests, forced actions, waits for network idle,
   serial suites, and skipped tests with a file, a line, and a severity.
+- Report missing `await` keywords, assertions whose failure is ignored,
+  assertions on a value that is read only once, and tests that operate a page
+  without verifying a result. Treat these findings in the same way as the other
+  findings.
+- Report such an ineffective check only when the assertion function and the page
+  or locator can be identified, and leave out a test that calls a function which
+  the scan cannot examine.
 - Recognize Playwright tests in the selected test directories even when they use
   a custom test function or one that a package provides.
 - Include the local files that the tests import, directly or through other
@@ -43,6 +55,15 @@ The intended users are developers who maintain Playwright tests.
   never leave out a test file silently when it imports code and does not belong
   to another test runner.
 
+### Configuration review
+
+- Point at values of `retries`, `workers`, `timeout`, `forbidOnly`, and `trace`
+  that can hide unstable tests, delay a result, or make a failure hard to
+  examine.
+- Read the values without running the configuration, and show a value that
+  cannot be read as unknown.
+- Present the result as advice that does not change severities or exit codes.
+
 ### Report summary
 
 - Read a report given by the user, or find one automatically.
@@ -51,6 +72,31 @@ The intended users are developers who maintain Playwright tests.
 - Show the location, the number of retries, and the symptom of each flaky test.
 - Select no report when several are found automatically, and ask the user to
   choose one.
+
+### Findings in recorded tests
+
+- Show how the tests that contain a finding ended, and the measured time of a
+  fixed wait when the report records it.
+- Match a recorded test only with one declaration, and count the tests that
+  cannot be matched instead of assigning them by a guess.
+- Use the recorded result without running a test. Do not state that a finding
+  caused a failure, and do not change severities or exit codes.
+
+### Comparison with earlier runs
+
+- Compare a report with earlier reports that the user provides, and show new and
+  continuing failures, unstable tests, and slower tests.
+- Show a rate or a slower duration only when there are enough runs, and show
+  what could not be compared.
+- Read the reports without running a test. Do not state the cause of a
+  difference, and do not change severities or exit codes.
+
+### Findings on changed lines
+
+- Show the findings that are located on the lines which a unified diff adds.
+- Print findings as GitHub Actions annotations when the user asks for it.
+- Read the diff from a file without running Git or a test. Do not state that the
+  change caused a failure, and do not change severities or exit codes.
 
 ### Baseline
 
@@ -92,6 +138,7 @@ The intended users are developers who maintain Playwright tests.
 ### Output
 
 - Print a summary to the terminal, and write JSON and HTML files.
+- Refuse a repeated input option instead of ignoring one of the files.
 - Return an exit code that a CI job can use.
 
 ## Non-functional requirements
@@ -121,8 +168,8 @@ The intended users are developers who maintain Playwright tests.
 
 ### Handling of information
 
-- The report summary does not copy error messages, test titles, or absolute
-  paths.
+- The output of the `e2e-analyzer` command does not copy error messages, test
+  titles, test IDs, or absolute paths.
 - Only matcher names and signal labels describe an assertion in a request to
   OpenAI.
 - Reports can contain file paths, project names, and step names. The documents

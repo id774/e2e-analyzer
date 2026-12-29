@@ -18,6 +18,7 @@
 // Version History:
 // v1.1 2026-12-29
 //      Verify which imports are collected and which test functions are recognized.
+//      Expect the findings of the rules for ineffective checks.
 // v1.0 2026-12-28
 //      Initial release.
 
@@ -159,11 +160,12 @@ await page.locator('secret').click({force:true});
 await page.fill('input', value, {force: false});
 page.on('click', () => {});
 const jsx = <span>test.skip('secret', fn)</span>;`, 'cart.spec.tsx');
-  assert.deepEqual(result.findings.slice(0,2), [
+  assert.deepEqual(result.findings.filter(f => f.rule === 'fixed-wait'), [
     { rule: 'fixed-wait', line: 3, column: 3, ms: 1000 },
     { rule: 'fixed-wait', line: 4, column: 1 },
   ]);
-  assert.deepEqual(rules(result), ['fixed-wait','fixed-wait','network-idle','network-idle','forced-action']);
+  assert.deepEqual(rules(result), ['fixed-wait','missing-await','fixed-wait','missing-await',
+    'network-idle','network-idle','missing-await','forced-action']);
   assert.doesNotMatch(JSON.stringify(result), /secret/);
   assert.throws(() => inspectSource('function (', 'invalid.spec.js'), SyntaxError);
 });
@@ -254,7 +256,7 @@ test('handles suites without a title, focused expected failures, steps, and forc
     ["test.describe.only(() => {});", 0, ['focused-test']], ["test.describe(() => {});", 0, []],
     ["test.fail.only('a', () => {});", 1, ['focused-test']],
     ["test('a', async () => { await test.step.skip('b', async () => {}); });", 1, []],
-    ["test('a', async ({ page }) => { await page.locator('a').selectText({ force: true }); });", 1, ['forced-action']],
+    ["test('a', async ({ page }) => { await page.locator('a').selectText({ force: true }); });", 1, ['no-assertion', 'forced-action']],
   ]) {
     const result = inspectSource("import { test } from '@playwright/test'; " + code, 'a.spec.ts');
     assert.deepEqual([result.declarations, rules(result)], [declarations, expected], code);

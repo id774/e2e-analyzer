@@ -17,17 +17,34 @@ node bin/e2e-analyzer.cjs [directory] [options]
 | `--no-report` | Off | Disable automatic report discovery |
 | `--out DIR` | None | Write `e2e-analyzer.html` and `e2e-analyzer.json` to this directory and replace existing files with those names |
 | `--layers MODE` | None | Suggest test layers with `preview` or `openai` |
+| `--history DIR` | None | Compare the report with the earlier Playwright JSON reports in this directory |
+| `--diff FILE` | None | Show the findings on the lines that this unified diff adds |
 | `--baseline FILE` | None | Apply `--fail-on` only to findings that are not in this file |
 | `--update-baseline` | Off | Write the current findings to the `--baseline` file and replace an existing file |
+| `--annotate` | Off | Print the findings as GitHub Actions annotations after the ordinary output |
 | `--json` | Off | Print the complete JSON summary to standard output |
 | `--fail-on LEVEL` | `none` | Threshold for exit code 1: `none`, `error`, or `warning` |
 | `-h`, `--help` | | Show the help text |
 | `-v`, `--version` | | Show the version |
 
-Paths are relative to the working directory. `--input` and `--no-report` cannot
-be combined. `--update-baseline` requires `--baseline`. The files that the
-command selects are described in
-[DETAILED_DESIGN.md](DETAILED_DESIGN.md#file-selection).
+Paths are relative to the working directory. The files that the command selects
+are described in [DETAILED_DESIGN.md](DETAILED_DESIGN.md#file-selection).
+
+These rules apply to combinations of options.
+
+- `--input` and `--no-report` cannot be combined.
+- `--update-baseline` requires `--baseline`.
+- `--history` needs one report of the current run, which `--input` selects or
+  the scan finds automatically. It cannot be combined with `--no-report`.
+- `--annotate` and `--json` cannot be combined.
+- `--input`, `--baseline`, `--history`, and `--diff` can each be given only
+  once. When `--out`, `--layers`, or `--fail-on` is repeated, the last value is
+  used.
+
+`--history`, `--diff`, and `--annotate` do not change the exit code of a valid
+scan. The format of a diff and the contents of a history directory are described
+in [Findings on changed lines](DETAILED_DESIGN.md#findings-on-changed-lines) and
+[Comparison with earlier runs](DETAILED_DESIGN.md#comparison-with-earlier-runs).
 
 ### Exit codes
 
@@ -58,6 +75,8 @@ node cli.cjs analyze --input <dir|report.json> --out <dir>
 |---|---|---|
 | `--input` | Required | Report file, or the directory of a benchmark run such as `artifacts/latest` |
 | `--out` | `artifacts/diagnosis` | Output directory for `summary.json` and `index.html` |
+
+`--input` can be given only once.
 
 ### demo, bench, and faults
 
@@ -124,6 +143,7 @@ Missing directories in the path are created, and an existing file is replaced.
 | `PORT` | `node app/server.cjs` | Port of the sample shop when it is started directly. The default is 4173 |
 | `OPENAI_API_KEY` | `--layers openai` | API key for the OpenAI Decisions API |
 | `GITHUB_STEP_SUMMARY` | `lib/ci.cjs` | File that receives the job summary. GitHub Actions sets it |
+| `GITHUB_WORKSPACE` | `--annotate` | Directory to which the paths in annotations are relative. GitHub Actions sets it. The default is the working directory |
 
 The `demo`, `bench`, and `faults` commands set `E2E_ANALYZER_REPORT`, `BUG`,
 and `LATENCY_MS` for each run themselves. Setting `BUG` or

@@ -127,6 +127,23 @@ also count the sample tests of this repository.
 Replace `<commit>` with a full commit ID, so that an update of this repository
 does not change the result of your job without notice.
 
+To show the findings on the lines that a pull request changes, add these steps
+to a job that runs for the `pull_request` event. The first `actions/checkout`
+step then needs the option `fetch-depth: 0`, because the comparison needs the
+history of both branches.
+
+```yaml
+- run: >
+    git diff --relative --no-ext-diff --src-prefix=a/ --dst-prefix=b/ -U0
+    "$BASE"...HEAD > changes.diff
+  env:
+    BASE: ${{ github.event.pull_request.base.sha }}
+- run: node .e2e-analyzer/bin/e2e-analyzer.cjs --no-report --diff changes.diff --annotate
+```
+
+GitHub shows the annotations next to the changed lines. See
+[Check the changed lines](#check-the-changed-lines) for the details.
+
 ## Scan your project
 
 Run the command in the clone.
@@ -160,11 +177,19 @@ and notes. Each rule then shows a suggestion and up to five locations. Use
 | Finding | What to do |
 |---|---|
 | `focused-test` | Remove `.only` before merging, because it can exclude other tests |
+| `missing-await` | Add `await`. Without it, the test can end before the call finishes, and a failure can be missed |
 | `fixed-wait` | Wait for a visible result or a specific response |
 | `forced-action` | Find out why the normal checks before the action fail |
 | `network-idle` | Assert the expected state of the page |
+| `swallowed-assertion` | Remove the error handler or let it throw the error again. If the result is only optional, use a condition instead of an assertion |
+| `one-shot-check` | Use an assertion that waits, such as `await expect(locator).toHaveText(...)`, or `expect.poll` for another value |
 | `serial-suite` | Check for shared state before running the tests in parallel |
 | `skipped-test` | Review the skipped coverage and decide when to restore it |
+| `no-assertion` | Add an assertion for the result of the operations |
+
+`no-assertion` is a note, because the scan cannot always see how a test verifies
+its result. A test that calls an imported function or a method of a page object
+is not reported.
 
 A scope warning means that the selection of files is uncertain. Check whether
 the number of files matches your suite. These are common reasons.
@@ -182,6 +207,28 @@ the number of files matches your suite. These are common reasons.
 
 A location is not a number of executions. A test in a loop or in several
 projects is counted once in the source but can run many times.
+
+## Read the configuration review
+
+When the project has a Playwright configuration, the section
+`Configuration review` shows settings to check. The command reads them without
+running the configuration.
+
+| Setting | Shown when |
+|---|---|
+| `retries` | A value is 3 or more. Many retries can hide unstable tests |
+| `workers` | A value is 1. Tests then run one at a time |
+| `timeout` | A value is 0, which means no limit, or more than two minutes |
+| `forbidOnly` | It is not set or always `false`. A focused test can then exclude other tests in CI |
+| `trace` | No value other than `off` is set. A failure is then harder to examine |
+
+`review` means that the value was read. When a value depends on a condition,
+such as `process.env.CI`, all values that could be read are shown together with
+`(conditional)`. `unknown` means that the value could not be read, for example
+because a function builds the configuration. Check these settings yourself.
+
+The review is advice. A setting can be correct for your project, and the review
+does not change the number of warnings or the exit code.
 
 ## Add a JSON report
 
@@ -207,6 +254,60 @@ attempt without the expected result.
 
 The file recorded by the reporter of this repository can be used in the same
 way.
+
+### See how tests with findings ended
+
+With a report, the section `Findings in recorded tests` shows which findings
+belong to tests that ran, and how many of these tests failed or were flaky. Use
+it to decide which finding to correct first.
+
+- A finding and a failure in the same test can have different causes. The list
+  does not show that the finding caused the failure.
+- The measured time of a fixed wait, and a fixed wait in an imported file,
+  appear only with a file recorded by the reporter of this repository. A
+  standard Playwright JSON report does not contain these calls.
+- A recorded test that does not match one declaration in the source is only
+  counted. This happens, for example, when the source changed after the run or
+  when a function in another file defines the test.
+
+## Compare with earlier runs
+
+`--history` compares the current report with the reports of earlier runs. Save
+the JSON report of each run under a different name in one directory, for example
+with the date or the number of the CI job in the name.
+
+```sh
+node bin/e2e-analyzer.cjs ../my-app --input ../my-app/results.json --history ../my-app/history
+```
+
+The output shows these lists.
+
+| List | Meaning |
+|---|---|
+| New failures | The test failed now but not in its previous run |
+| Continuing failures | The test also failed in its previous run. The number of failed runs in a row is shown |
+| Failures without an earlier result | No earlier run of the test was found |
+| Unstable tests | The test both passed and failed in these runs, or it was flaky |
+| Slower tests | The test took clearly longer than usual |
+
+- The rates and the slower tests need five or more runs. The rates include the
+  current run. A slower test needs five earlier runs in which it passed at the
+  first attempt.
+- The order of the runs comes from the start time in each report and not from
+  the file name. The current report must be the latest one. It can also be in
+  the history directory if you pass that file with `--input`. A copy of the
+  current report in the directory ends the command with exit code 2, because
+  two reports then have the same start time.
+- When a run is split into parallel jobs with `--shard`, combine the parts into
+  one report with the `merge-reports` command of Playwright first. Otherwise
+  each part would count as a separate run.
+- Use reports of the same kind of run. A change in the computer or in the number
+  of workers also changes the durations.
+- A test that was renamed or moved to another file counts as a new test. Moving
+  a test within its file does not matter.
+
+The directory can contain up to 100 JSON files. Remove old reports when you no
+longer need them. The comparison does not change the exit code.
 
 ## Save the result
 
@@ -239,7 +340,10 @@ The baseline contains the number of findings for each file and rule, and the
 scope warnings. It does not contain line numbers, so moving code within a file
 does not create a new finding. When the number for a file and rule increases,
 the output shows the current number and the number in the baseline. It cannot
-tell which of the locations is new. A renamed file counts as a new file.
+tell which of the locations is new. To see the findings on the lines that you
+changed, use `--diff` as described in
+[Check the changed lines](#check-the-changed-lines). A renamed file counts as a
+new file.
 
 Failed tests, flaky tests, and runner errors in a JSON report are never covered
 by the baseline.
@@ -248,6 +352,36 @@ After you remove findings, run the command with `--update-baseline` again. The
 output tells you when the baseline contains more findings than the current
 source. Always scan the same directory, because the paths in the baseline are
 relative to it.
+
+## Check the changed lines
+
+`--diff` shows the findings on the lines that a change adds. Create the diff in
+the directory that you scan, and pass it to the command. This example compares
+the current commit with the branch `main`.
+
+```sh
+cd ../my-app
+git diff --relative --no-ext-diff --src-prefix=a/ --dst-prefix=b/ -U0 main...HEAD > ../changes.diff
+cd ../e2e-analyzer
+node bin/e2e-analyzer.cjs ../my-app --no-report --diff ../changes.diff
+```
+
+- The scanned files must be in the same state as the new side of the diff. The
+  line numbers do not match otherwise.
+- `--relative` makes the paths relative to the scanned directory. The two prefix
+  options are needed when the settings of Git use other prefixes.
+- A finding can also have its cause in a line that did not change. For example,
+  removing the only assertion of a test creates a `no-assertion` finding at the
+  first line of the test.
+
+`--diff` does not change the exit code. `--fail-on` still applies to all
+findings or, with `--baseline`, to the findings that are not in the baseline.
+
+`--annotate` prints the findings as annotations for GitHub Actions. With
+`--diff`, it prints only the findings on changed lines. With `--baseline`, it
+prints only the findings of files and rules whose number increased. It prints up
+to ten errors, ten warnings, and ten notes, because GitHub does not show more
+for one step. The complete list is in the ordinary output.
 
 ## Get test layer suggestions
 
@@ -324,6 +458,10 @@ Do not commit or share these files until you have checked them.
 
 - Settings that are built dynamically, unusual file names, and tests that a
   function in another file defines cannot be followed completely.
+- `no-assertion` does not report a test that calls a function which the scan
+  cannot examine, because that function can contain an assertion.
+- The recorded result of a test that contains a finding does not show that the
+  finding caused it.
 - An alias is resolved only when it is defined in one of the files described in
   [DETAILED_DESIGN.md](DETAILED_DESIGN.md#path-aliases-and-packages). An alias
   that is defined elsewhere and looks like a package name, such as
@@ -341,6 +479,16 @@ also warns about test directories and path settings that it cannot read. A CI
 job that uses `--fail-on` can therefore fail because of findings and scope
 warnings that earlier versions did not report. Correct them, or record them as
 described in [Fail only on new findings](#fail-only-on-new-findings).
+
+The new rules `missing-await`, `swallowed-assertion`, `one-shot-check`, and
+`no-assertion` can also make such a job fail. `missing-await` is an error, so it
+also reaches the threshold `--fail-on error`.
+
+`--input`, `--baseline`, `--history`, and `--diff` can each be given only once.
+Earlier versions used only the last `--input` or `--baseline` option without a
+message. A script that repeats one of them now ends with exit code 2, or with
+exit code 1 for `cli.cjs analyze`. To analyze a run that was split into several
+reports, combine them with the `merge-reports` command of Playwright.
 
 In the `summary.json` file of a timing report, `sharedHooks` is now `null` when
 the report records no hooks. A program that reads this field must accept this

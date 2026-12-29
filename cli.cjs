@@ -19,6 +19,8 @@
 // Contact: idnanashi@gmail.com
 //
 // Version History:
+// v1.1 2026-12-29
+//      Refuse a repeated --input option.
 // v1.0 2026-12-28
 //      Initial release.
 
@@ -36,8 +38,10 @@ async function main([mode, ...args]) {
     throw Error('e2e-analyzer analyze --input <dir|report.json> --out <dir> | demo | bench | faults');
   const keys = mode === 'analyze' ? ['input', 'out'] : mode === 'bench'
     ? ['warmup', 'runs', 'workers', 'latency-ms'] : ['workers', 'latency-ms'];
-  const { values } = parseArgs({ args, options: Object.fromEntries(keys.map(k => [k, { type: 'string' }])) });
+  const { values, tokens } = parseArgs({ args, tokens: true, options: Object.fromEntries(keys.map(k => [k, { type: 'string' }])) });
   if (mode === 'analyze') {
+    // Only the last value would be used, and an earlier report would be ignored silently.
+    if (tokens.filter(token => token.name === 'input').length > 1) throw Error('--input can be given only once.');
     if (!values.input) throw Error('--input is required.');
     return require('./lib/output.cjs').diagnose(values.input, values.out ?? 'artifacts/diagnosis');
   }
