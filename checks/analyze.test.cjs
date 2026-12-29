@@ -18,6 +18,7 @@
 // Version History:
 // v1.1 2026-12-29
 //      Verify that setup hooks that were not recorded are not reported as none.
+//      Verify runs without tests, several waits in a step, and removed secrets.
 // v1.0 2026-12-28
 //      Initial release.
 
@@ -85,6 +86,17 @@ test('JSON reporter does not record API steps or hooks, explicit labels still yi
   assert.equal(labeled.waits.locations[0].file, null);
 });
 
+test('a named step with several calls counts each of them', () => {
+  const call = (duration, line) => ({ ...step('Wait for timeout', duration, [], 'pw:api'), location: { file: 'wait.js', line, column: 5 } });
+  const data = analyze(report(spec('one', result([step('waitForTimeout(20)', 60, [call(21, 3), call(22, 4), call(23, 4)]), step('last', 1)]))));
+  assert.deepEqual(data.waits, {
+    count: 3, configuredMs: null, measuredMs: 66,
+    locations: [{ file: 'wait.js', line: 3, column: 5, ms: null, count: 1, measuredMs: 21 },
+      { file: 'wait.js', line: 4, column: 5, ms: null, count: 2, measuredMs: 45 }]
+  });
+  assert.equal(data.bodyMs, 1);
+});
+
 test('unknown categories and observed API waits with no configured duration', () => {
   const data = analyze(report(spec('one', result([
     step('unknown', 5, [], 'other'),
@@ -117,6 +129,18 @@ test('partial execution, retry, failure chronology and skipped test', () => {
   assert.doesNotMatch(data.firstFailure.message, /Users|abc|trace/);
   assert.equal(data.slowest[0].durationMs, 100);
   assert.deepEqual(data.prefixes, []);
+});
+
+test('the first failure does not contain the value of a secret', () => {
+  const messageOf = message => analyze(report(spec('a', { ...result([], 'failed'), errors: [{ message }] }))).firstFailure.message;
+  for (const [message, expected] of [
+    ['{"user":"demo","password":"VALUE"}', '{"user":"demo","password=[redacted]'],
+    ["{ 'token' : 'VALUE' }", "{ 'token=[redacted]"],
+    ["access_token=VALUE&id=1", 'access_token=[redacted]'], ["{ accessToken: 'VALUE' }", '{ accessToken=[redacted]'],
+    ['x-api-key: VALUE', 'x-api-key=[redacted]'], ['client_secret = VALUE', 'client_secret=[redacted]'],
+    ['Authorization: Bearer VALUE', 'Authorization=[redacted]'], ['Set-Cookie: sid=VALUE', 'Set-Cookie=[redacted]'],
+    ['The token has expired', 'The token has expired'], ['Expected: 1', 'Expected: 1'],
+  ]) assert.equal(messageOf(message), expected, message);
 });
 
 test('the first failure follows the expected status of each test', () => {
@@ -157,6 +181,16 @@ test('global runner failure and incomplete step timing are not treated as succes
   const data = analyze(fixture);
   assert.equal(data.firstFailure.message, 'worker crashed');
   assert.equal(data.bodyMs, null);
+});
+
+test('a run that failed before its first test shows the runner error', () => {
+  for (const suites of [[], [{ specs: [] }]]) {
+    const data = analyze({ suites, errors: [{ message: 'Error: setup failed\nat setup.js' }], stats: { duration: 5 } });
+    assert.deepEqual([data.tests, data.waits.count, data.sharedHooks, data.setupMs], [0, null, null, null]);
+    assert.deepEqual(data.firstFailure, { title: 'Playwright', project: '', message: 'Error: setup failed' });
+    assert.match(render({ diagnosis: data }), /First failure: .*Error: setup failed/);
+    assert.throws(() => analyze({ suites, errors: [] }), /no tests to analyze/);
+  }
 });
 
 test('retain relative paths and skip events from unrelated categories', () => {

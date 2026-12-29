@@ -17,7 +17,8 @@
 //
 // Version History:
 // v1.1 2026-12-29
-//      Verify the list of flaky tests and its output.
+//      Verify the list of flaky tests and its output, and the symptoms of
+//      assertions and strict locator violations.
 // v1.0 2026-12-28
 //      Initial release.
 
@@ -74,6 +75,20 @@ test('similar locator assertions are grouped across files, not across selectors 
     { symptom: 'Assertion: toBeVisible', count: 1, locations: ['e2e/demo1.test.js:3'] },
   ]);
   assert.equal(inspectResults(report({ results: [attempt('passed')] })).groups.length, 0);
+});
+
+test('a failure is named after its assertion or its strict locator violation', () => {
+  const wait = '\n\nLocator:  locator(\'p\')\nExpected: "b"\nReceived: "a"\nTimeout:  300ms';
+  for (const [message, symptom] of [
+    ['Error: expect(locator).toHaveClass(expected) failed' + wait, 'Assertion: toHaveClass'],
+    ['Error: expect(locator).not.toBeFocused() failed' + wait, 'Assertion: toBeFocused'],
+    ['Error: expect(received).toHaveLength(expected)\n\nExpected: "timeout"', 'Assertion: toHaveLength'],
+    ['Error: expect(received).resolves.toBe(expected)', 'Assertion: toBe'],
+    ['Error: expect(received).rejects.not.toThrow()', 'Assertion: toThrow'],
+    ["Error: expect(locator).toBeVisible() failed\n\nLocator: locator('p')\nExpected: visible\n" +
+      "Error: strict mode violation: locator('p') resolved to 2 elements:", 'Strict locator violation'],
+    ['Error: expect(received).toBeSecret(expected)', 'Failure'],
+  ]) assert.equal(inspectResults(report({ results: [failure(message)] })).groups[0].symptom, symptom, message);
 });
 
 test('shared stack frames group failures, but missing evidence keeps unknowns separate', () => {

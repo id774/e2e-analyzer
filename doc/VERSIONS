@@ -26,6 +26,15 @@ v0.1.2 (Release Date: TBD)
 - Add --diff and --annotate, which show the findings on changed lines and print
   them as GitHub Actions annotations.
 - Refuse a repeated --input option instead of using only the last report.
+- Read the configuration file of component tests, playwright-ct.config.
+- Name every documented assertion of Playwright in the symptom of a failure, and
+  show a strict locator violation in an assertion as such.
+- Remove more secrets from the first failure in the timing report, such as a
+  quoted password or the value of access_token.
+- Analyze the timing of a run that failed before its first test, and of a
+  report that begins with a byte order mark.
+- Count every fixed wait in a named step, and show a fault verification that
+  was stopped.
 
 v0.1.1 (2026-12-28)
 -------------------

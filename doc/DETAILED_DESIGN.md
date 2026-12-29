@@ -24,7 +24,7 @@ A directory that cannot be listed produces a scope warning.
 
 | Kind | Name | Size limit |
 |---|---|---|
-| Configuration | `playwright.config.*` or `playwright.<name>.config.*` with the extension `js`, `cjs`, `mjs`, `ts`, `cts`, or `mts` | 2 MiB |
+| Configuration | `playwright.config.*` or `playwright.<name>.config.*`, or the same names that start with `playwright-ct` for component tests, with the extension `js`, `cjs`, `mjs`, `ts`, `cts`, or `mts` | 2 MiB |
 | Test source | A name whose last part before the extension is `spec`, `test`, or `e2e`, such as `cart.spec.ts`, `cart-test.js`, or `test.js`. The extensions are those above and their `x` forms, such as `tsx` | 2 MiB |
 | Manifest | `package.json` | 2 MiB |
 | Path settings | `tsconfig.json`, `jsconfig.json`, and the local files that they extend or reference | 2 MiB |
@@ -238,8 +238,8 @@ asks the user to select one with `--input`.
 A finding contains the rule, file, line, and column. Lines and columns start at
 one. A test declaration in a loop counts once.
 
-The totals add the following to the severities of the static findings. The
-terminal and HTML output call the `info` level a note.
+The totals add the following to the severities of the static findings. In the
+terminal and HTML output, the totals call the `info` level a note.
 
 - Each failed test and each runner error in the report counts as an error.
 - Each flaky test and each scope warning counts as a warning.
@@ -268,7 +268,7 @@ A Playwright target is one of these expressions.
   must start at a target, or the file must obtain `test` or `expect` as
   described above.
 - A `const` variable whose value is such a locator, and a chain that starts at
-  it.
+  it. `await` before the locator does not change this.
 
 An assertion that waits uses one of the matchers for a page, a locator, or a
 response, such as `toBeVisible`, `toHaveText`, `toHaveURL`, or `toBeOK`, or it
@@ -323,7 +323,8 @@ A finding is reported at the declaration of a test when all of these conditions
 are met. Declarations in imported files are not examined.
 
 - The file contains the callback of the test.
-- The test is not declared with `skip` or `fixme`.
+- The test is not declared with `skip`, `fixme`, or `fail`. A test that is
+  expected to fail passes only when one of its operations fails.
 - The test calls an action or a navigation method, `press`,
   `pressSequentially`, `type`, `setInputFiles`, or `dispatchEvent` of a
   Playwright target at least once.
@@ -372,6 +373,9 @@ The last value of a repeated setting is used.
 - `undefined` counts as not set.
 - `trace` can be a string or an object with `mode`.
 - An element of `devices` from Playwright contains none of these settings.
+- When `defineConfig` receives several objects, their `use` objects and their
+  projects with the same name are merged, as Playwright does. Other values are
+  replaced by the last one.
 
 The state is determined as follows.
 
@@ -446,8 +450,8 @@ The last attempt that did not match the expected status represents a failed
 test. Its message is reduced to one of these symptoms.
 
 - An unexpected pass.
-- A known assertion, such as `Assertion: toBeVisible`.
-- A strict locator violation.
+- A strict locator violation, also when it occurs in an assertion.
+- A documented assertion of Playwright, such as `Assertion: toBeVisible`.
 - A network error.
 - A closed page or browser.
 - `Timeout` or `Failure`, with the name of the operation when it is known.
@@ -687,9 +691,10 @@ results.
 
 A step whose title names `waitForTimeout` or reads `Wait for timeout` is a
 fixed wait. When a named `test.step` encloses the call, the pair is counted
-once at the position of the call. The configured time is known only when it is
-part of the title, as in `waitForTimeout(400)`. Otherwise the report shows the
-measured average.
+once at the position of the call. When it encloses several calls, each call is
+counted. The configured time is known only when it is part of the title, as in
+`waitForTimeout(400)`, and the step encloses at most one call. Otherwise the
+report shows the measured average.
 
 ### Shared setup hooks
 
@@ -714,9 +719,14 @@ The five tests with the longest total time of all attempts are listed.
 
 The first failure is the attempt that ended earliest among those that did not
 match the expected status. If there is none, the first runner error is used.
-Only the first line of its message is kept, up to 240 characters. Paths are
-shortened to file names, email addresses are replaced, and text that follows a
-word such as `token` or `password` and a colon or an equals sign is removed. A
+A report without any test is accepted when it contains a runner error, for
+example because the global setup failed.
+
+Only the first line of the message is kept, up to 240 characters. Paths are
+shortened to file names, and email addresses are replaced. The rest of the line
+is removed after a name that contains `token`, `password`, `secret`, `cookie`,
+`authorization`, or `api_key` and is followed by a colon or an equals sign. The
+name can be longer, such as `access_token`, and can be in quotation marks. A
 report that `lib/reporter.cjs` wrote contains `[path]` instead of each path in
 this line.
 

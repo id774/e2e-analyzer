@@ -99,6 +99,8 @@ cli.cjs demo | bench | faults
 - `lib/analyze.cjs` uses `lib/inspect-results.cjs` to select the error that
   represents a failure. Both entry points therefore describe a timeout in the
   same way.
+- `lib/inspect-source.cjs` takes the names of the matchers from
+  `lib/inspect-results.cjs`, so that both recognize the same assertions.
 - `lib/reporter.cjs` depends only on Node.js, because it is loaded in another
   project. The modules that `cli.cjs analyze` loads do not need an installed
   package either.
