@@ -192,6 +192,26 @@ test('writing a baseline replaces a file safely and refuses links', t => {
   assert.equal(read('base.json'), before);
 });
 
+test('a refused output directory leaves the baseline unchanged', t => {
+  const { file, write, read, run } = project(t);
+  assert.equal(run(...update).status, 0);
+  const before = read('base.json');
+  write('tests/a.spec.ts', spec(wait));
+  write('real/e2e-analyzer.json', 'unchanged');
+  fs.symlinkSync(file('real'), file('linked'));
+  fs.symlinkSync(file('missing'), file('dangling'));
+  write('hard/a.txt', '');
+  fs.linkSync(file('hard/a.txt'), file('hard/e2e-analyzer.html'));
+  for (const out of ['linked', 'linked/new', 'dangling', 'hard', 'base.json', 'base.json/new']) {
+    const { status, stdout } = run(...update, '--out', out);
+    assert.deepEqual([status, stdout, read('base.json')], [2, '', before], out);
+  }
+  assert.equal(read('real/e2e-analyzer.json'), 'unchanged');
+  assert.equal(run(...update, '--out', 'new/out').status, 0);
+  assert.notEqual(read('base.json'), before);
+  assert.deepEqual(fs.readdirSync(file('new/out')).sort(), ['e2e-analyzer.html', 'e2e-analyzer.json']);
+});
+
 test('JSON output stays valid while a baseline is written', t => {
   const { run } = project(t);
   const result = run('--json', ...update);

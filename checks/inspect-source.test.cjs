@@ -18,7 +18,8 @@
 // Version History:
 // v1.1 2026-12-29
 //      Verify which imports are collected and which test functions are recognized.
-//      Expect the findings of the rules for ineffective checks.
+//      Expect the findings of the rules for ineffective checks. Verify that only
+//      test directories which are certainly unused are left out.
 // v1.0 2026-12-28
 //      Initial release.
 
@@ -57,6 +58,46 @@ test('projects without testDir use the config directory unless the config sets o
     ["{ projects: [{ name: 'desktop', ...unknown }, { testDir: 'mobile' }] }", ['mobile']],
   ]) {
     const { testDirs } = config("const base = { testDir: 'e2e' }; const mobile = { testDir: 'mobile' }; export default " + source);
+    assert.deepEqual(testDirs, expected, source);
+  }
+});
+
+test('leaves out a testDir only when it is certain that no project uses it', () => {
+  const both = ['unit', 'e2e'], own = "projects: [{ testDir: 'e2e' }]";
+  for (const [source, expected] of [
+    ["export default { ...base, testDir: 'e2e' }", ['e2e']],
+    ["export default { testDir: 'e2e', ...base }", ['unit']],
+    [`export default defineConfig({ ...base, ${own} })`, ['e2e']],
+    [`const config = { ...base, testMatch: /a/, ${own} }; dotenv.config(); export default config`, ['e2e']],
+    [`module.exports = { ...base, ${own} }`, ['e2e']],
+    ["export default { ...base, projects: [{ testDir: 'e2e' }, { name: 'a' }] }", both],
+    ["export default { projects: [{ name: 'a' }, { testDir: 'e2e' }] }", ['e2e', '.']],
+    ["const list = [{ testDir: 'e2e' }]; export default { ...base, projects: [...list, { testDir: 'api' }] }", ['e2e', 'api']],
+    // The default directory is used although only a value that is replaced states it.
+    ["const preset = { projects: [{ testDir: './' }] }; export default { ...preset, projects: [{ ...devices.a }, { testDir: 'e2e' }] }", ['e2e', '.']],
+    // Playwright runs no test here, but the scan must not become wider.
+    ["export default { ...base, projects: [] }", ['unit']],
+    // Other objects and modules do not change the configuration.
+    [`const env = require('dotenv'), options = { path: 'a' }; env.config(options); module.exports = { ...base, ${own} }`, ['e2e']],
+    // Several arguments are merged by rules of their own, which can bring the first values back.
+    ["export default defineConfig(base, { testDir: 'e2e' })", both],
+    [`export default defineConfig({ ...base, ${own} }, { projects: undefined })`, both],
+    ["export default defineConfig({ projects: [base] }, { projects: [{ name: '', testDir: 'e2e' }] })", both],
+    [`export default { ...base, ${own}, ...(CI ? { projects: undefined } : {}) }`, both],
+    [`export default { ...base, ${own}, ...unknown }`, both],
+    ["export default { ...base, projects: [{ ...unknown, testDir: 'e2e' }] }", both],
+    ["export default { ...base, projects: [{ testDir: 'e2e' }, { testDir: load() }] }", both],
+    ["export default { ...base, projects: [{ testDir: 'e2e' }, ...load()] }", both],
+    ["export default { ...base, projects: [{ testDir: 'e2e' }, { testDir: '' }] }", both],
+    ["export default { ...base, projects: CI ? [{ testDir: 'e2e' }] : [] }", ['unit']],
+    [`const config = { ...base, ${own} }; config.projects.push({ name: 'a' }); export default config`, both],
+    [`const config = defineConfig({ ...base, ${own} }); if (CI) config.projects = undefined; module.exports = config`, both],
+    ["const projects = [{ testDir: 'e2e' }]; for (const name of names) projects.push({ name }); export default { ...base, projects }", both],
+    [`const config = { ...base, ${own} }; const add = () => config.projects.push({ name: 'a' }); add(); export default config`, both],
+    [`const config = { ...base, ${own} }; const { projects } = config; projects.push({ name: 'a' }); export default config`, both],
+    [`const config = { ...base, ${own} }; const other = Object.assign(config, load()); export default config`, both],
+  ]) {
+    const { testDirs } = config("import { defineConfig, devices } from '@playwright/test'; const base = { testDir: 'unit' }; " + source);
     assert.deepEqual(testDirs, expected, source);
   }
 });

@@ -53,6 +53,12 @@ The directories to scan are determined as follows.
   the configuration sets no `testDir` of its own.
 - A configuration in which no literal `testDir` is found uses its own
   directory.
+- A `testDir` that no project uses is left out, as in Playwright. This applies
+  when a later value in the same object replaces it, or when every project sets
+  a `testDir` of its own. When this is not certain, all literal directories are
+  scanned. Examples are several arguments of `defineConfig`, a condition, a part
+  that cannot be read, and another use of the objects of the configuration in the
+  file, which can change them.
 - A configuration that cannot be parsed also uses its own directory, with a
   scope warning.
 
@@ -703,6 +709,12 @@ with its position. Fixed waits and fixtures that were started inside the hook
 are subtracted from its time. `beforeAll` is not listed, because it already
 runs once for each worker. Only the last attempt of each test is used. When the
 report records no hooks, `sharedHooks` is `null` and not an empty list.
+
+The reporter records the kind of each hook as `kind`, because the title of a
+step does not show it when the hook has a title of its own. Without this field,
+such a `beforeAll` hook can still be listed. The field is missing in a file from
+an earlier version, and when hooks of several kinds have the same title and the
+same position.
 
 ### Shared opening steps
 

@@ -20,7 +20,7 @@
 //
 // Version History:
 // v1.1 2026-12-29
-//      Refuse a repeated --input option.
+//      Refuse a repeated --input option, and name the command in the usage.
 // v1.0 2026-12-28
 //      Initial release.
 
@@ -35,7 +35,7 @@ function number(value, min, max) {
 
 async function main([mode, ...args]) {
   if (!['analyze', 'demo', 'bench', 'faults'].includes(mode))
-    throw Error('e2e-analyzer analyze --input <dir|report.json> --out <dir> | demo | bench | faults');
+    throw Error('Usage: node cli.cjs analyze --input <dir|report.json> --out <dir>, or node cli.cjs demo|bench|faults [options]');
   const keys = mode === 'analyze' ? ['input', 'out'] : mode === 'bench'
     ? ['warmup', 'runs', 'workers', 'latency-ms'] : ['workers', 'latency-ms'];
   const { values, tokens } = parseArgs({ args, tokens: true, options: Object.fromEntries(keys.map(k => [k, { type: 'string' }])) });
