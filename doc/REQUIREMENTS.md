@@ -13,7 +13,9 @@ finding before changing a test.
 
 ## Intended users
 
-The intended users are developers who maintain Playwright tests.
+The intended users are developers who maintain Playwright tests. This includes
+developers who let an AI agent write or change these tests. The agent uses the
+same commands, output, and exit codes as a developer.
 
 ## Current scope
 

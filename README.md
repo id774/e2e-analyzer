@@ -178,6 +178,14 @@ node ../e2e-analyzer/cli.cjs analyze --input analyzer-report.json --out analyzer
 Open `analyzer-result/index.html` in a browser. The same data is in
 `analyzer-result/summary.json`.
 
+### Use with an AI agent
+
+An AI agent that writes or changes Playwright tests can run the command before
+it reports that its work is complete. This finds problems that a passing test
+run can hide, such as an ignored failure or a test that verifies nothing.
+The [user guide](doc/USER_GUIDE.md#use-with-an-ai-agent) contains instructions
+that you can give to the agent, and explains what the check cannot guarantee.
+
 ### Run the bundled benchmark
 
 ```sh

@@ -443,6 +443,76 @@ not measured.
 With parallel workers, the sum of the test durations differs from the elapsed
 time.
 
+## Use with an AI agent
+
+An AI agent that writes or changes Playwright tests can run the command before
+it reports that its work is complete. It then corrects the findings itself, and
+an exit code shows whether the check passed.
+
+### What the check adds
+
+- It finds problems that a passing test run can hide. Examples are an assertion
+  whose failure is ignored, a test that operates a page without verifying a
+  result, and a call without `await` that happens to finish in time.
+- Each finding has a file, a line, and a suggestion, so the agent knows what to
+  correct.
+- One threshold covers the source and the recorded run. A failed test, a flaky
+  test, and a fixed wait can all end the command with exit code 1.
+- With a baseline, the findings that your project already has do not stop the
+  agent.
+
+The check uses fixed rules and does not call an AI service.
+
+### Instructions for the agent
+
+Prepare the clone as described in [Run from a clone](#run-from-a-clone). Then
+add these instructions to the file that your agent reads, such as `AGENTS.md`.
+The example assumes that the agent works in the directory of your project and
+that the clone is next to it.
+
+```markdown
+## End-to-end tests
+
+After you add or change an end-to-end test, run these commands in this order
+before you report that the work is complete.
+
+1. Run the tests and record the result.
+   `npx playwright test --reporter=list,../e2e-analyzer/lib/reporter.cjs`
+2. Check the test source and the recorded result.
+   `node ../e2e-analyzer/bin/e2e-analyzer.cjs . --input analyzer-report.json --fail-on warning`
+
+- The work is complete only when both commands end with exit code 0.
+- When the second command ends with exit code 1, correct the cause of each
+  error and warning, and run both commands again.
+- When it ends with exit code 2, the check itself failed. Correct the command or
+  its input, and do not treat the result as a success.
+- Read the `no-assertion` notes too. They do not change the exit code. Add the
+  missing assertion, or explain why the test does not need one.
+- The output shows up to five locations for each rule. Add `--json` to the
+  second command to see all of them.
+- When a test fails because of a defect in the application, report the defect.
+  Do not change the test to hide it.
+- Do not pass the check by deleting or skipping a test, by removing or weakening
+  an assertion, by raising the number of retries, or by changing the baseline.
+- Report both exit codes and the findings that remain.
+```
+
+If your project already has findings or scope warnings, create a baseline
+yourself before the agent starts, as described in
+[Fail only on new findings](#fail-only-on-new-findings). Commit the file, and
+add `--baseline e2e-baseline.json` to the second command in the instructions.
+
+### What the check cannot guarantee
+
+- An agent can overlook an instruction. Run the same check in CI, and review a
+  change of the baseline file.
+- The command does not know the specification of your application. It cannot
+  tell whether a test verifies the right result, so review the tests yourself.
+- The agent can read `analyzer-report.json`, which can contain values that a
+  test passes to `fill`. Use test data without real credentials, add the file to
+  the `.gitignore` of your project, and see
+  [Review the files before sharing](#review-the-files-before-sharing).
+
 ## Review the files before sharing
 
 - The output contains file paths and project names. A baseline file contains
