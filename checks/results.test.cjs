@@ -19,11 +19,13 @@
 // v1.1 2026-12-29
 //      Verify that a deleted run does not withhold the result of the others.
 //      Verify a run without references and a report with a byte order mark.
+//      Verify that the usage message names the actual command.
 // v1.0 2026-12-28
 //      Initial release.
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -142,4 +144,12 @@ test('runs that were deleted are left out of the combined result', t => {
   assert.throws(() => diagnose(path.join(root, 'renamed'), out), { code: 'ENOENT' });
   write('renamed/refs.json', { validation: '../new' });
   assert.throws(() => diagnose(path.join(root, 'renamed'), out), /Invalid run reference/);
+});
+
+test('the usage message names the command that exists', () => {
+  for (const args of [[], ['--help'], ['unknown']]) {
+    const { status, stdout, stderr } = spawnSync(process.execPath, [path.resolve(__dirname, '../cli.cjs'), ...args], { encoding: 'utf8' });
+    assert.deepEqual([status, stdout, stderr], [1, '', 'E2E Analyzer: Usage: node cli.cjs analyze --input <dir|report.json> --out <dir>, ' +
+      'or node cli.cjs demo|bench|faults [options]\n']);
+  }
 });

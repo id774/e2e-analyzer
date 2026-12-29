@@ -485,15 +485,20 @@ The new rules `missing-await`, `swallowed-assertion`, `one-shot-check`, and
 also reaches the threshold `--fail-on error`.
 
 `--input`, `--baseline`, `--history`, and `--diff` can each be given only once.
-Earlier versions used only the last `--input` or `--baseline` option without a
-message. A script that repeats one of them now ends with exit code 2, or with
-exit code 1 for `cli.cjs analyze`. To analyze a run that was split into several
-reports, combine them with the `merge-reports` command of Playwright.
+Earlier versions used only the last `--input` option without a message. A script
+that repeats it now ends with exit code 2, or with exit code 1 for
+`cli.cjs analyze`. To analyze a run that was split into several reports, combine
+them with the `merge-reports` command of Playwright.
 
 Version 0.1.2 reads `playwright-ct.config` files, so the results of a project
 with component tests can change. The `symptom` of a failure now names every
 documented assertion of Playwright. Earlier versions showed many of them as
 `Timeout` or `Failure`.
+
+Version 0.1.2 leaves out a `testDir` when it is certain that no project uses it.
+A project with such a directory can show fewer test files and findings than
+before. The conditions are described in
+[Configuration files](DETAILED_DESIGN.md#configuration-files).
 
 In the `summary.json` file of a timing report, `sharedHooks` is now `null` when
 the report records no hooks. A program that reads this field must accept this

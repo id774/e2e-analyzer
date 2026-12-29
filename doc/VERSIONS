@@ -35,6 +35,8 @@ v0.1.2 (Release Date: TBD)
   report that begins with a byte order mark.
 - Count every fixed wait in a named step, and show a fault verification that
   was stopped.
+- Leave out a testDir when it is certain that no project uses it.
+- Leave a beforeAll hook with its own title out of the shared setup hooks.
 
 v0.1.1 (2026-12-28)
 -------------------

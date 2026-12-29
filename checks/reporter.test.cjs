@@ -17,7 +17,8 @@
 //
 // Version History:
 // v1.1 2026-12-29
-//      Verify that comments in a message are not mistaken for paths.
+//      Verify that comments in a message are not mistaken for paths. Verify strict
+//      locator violations and the kind of each hook.
 // v1.0 2026-12-28
 //      Initial release.
 
@@ -108,4 +109,43 @@ test('removes paths from the first line of a message, but not the comment of an 
     reporter.onEnd({ status: 'failed', startTime: new Date(0), duration: 10 });
     assert.equal(analyze(JSON.parse(fs.readFileSync(outputFile, 'utf8'))).firstFailure.message, expected);
   }
+});
+
+test('keeps the cause of a strict locator violation and the kind of a hook', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'analyzer-'));
+  const saved = process.env.E2E_ANALYZER_REPORT;
+  delete process.env.E2E_ANALYZER_REPORT;
+  t.after(() => {
+    fs.rmSync(dir, { recursive: true });
+    if (saved !== undefined) process.env.E2E_ANALYZER_REPORT = saved;
+  });
+  const outputFile = path.join(dir, 'report.json');
+  const file = path.resolve('e2e/a.spec.ts');
+  const location = line => ({ file, line, column: 6 });
+  const step = (title, category, line, steps = []) => ({ title, category, startTime: new Date(0), duration: 5, steps,
+    ...(line ? { location: location(line) } : {}) });
+  const outer = { project: () => ({ name: 'web' }), _hooks: [{ type: 'beforeAll', title: 'prepare', location: location(2) }] };
+  const inner = { project: () => ({ name: 'web' }), parent: outer, _hooks: [
+    { type: 'beforeEach', title: 'open', location: location(4) },
+    // A helper registers these hooks, so they have the same position.
+    { type: 'beforeAll', title: 'seed', location: location(11) }, { type: 'beforeEach', title: 'reset', location: location(11) },
+    { type: 'beforeAll', title: 'both', location: location(12) }, { type: 'beforeEach', title: 'both', location: location(12) },
+  ] };
+  const steps = [step('Before Hooks', 'hook', 0, [step('prepare', 'hook', 2), step('open', 'hook', 4), step('other', 'hook', 9),
+    step('seed', 'hook', 11), step('reset', 'hook', 11), step('both', 'hook', 12)]),
+    step('login', 'test.step', 2)];
+  const message = "Error: expect(locator).toBeVisible() failed\n\nLocator: locator('b')\nExpected: visible\n" +
+    "Error: strict mode violation: locator('b') resolved to 2 elements:\n    1) <b>SECRET</b> aka getByText('SECRET')\n";
+  const reporter = new Reporter({ outputFile });
+  for (const id of ['one', 'two']) reporter.onTestEnd({ id, title: id, location: location(6), expectedStatus: 'passed', ok: () => false, parent: inner },
+    { status: 'failed', retry: 0, duration: 5, startTime: new Date(0), steps, errors: [{ message, location: location(7) }] });
+  reporter.onEnd({ status: 'failed', startTime: new Date(0), duration: 10 });
+
+  const text = fs.readFileSync(outputFile, 'utf8'), report = JSON.parse(text);
+  assert.doesNotMatch(text, /SECRET/);
+  assert.deepEqual(inspectResults(report).groups.map(({ symptom, count }) => [symptom, count]), [['Strict locator violation', 2]]);
+  const [before, login] = report.suites[0].specs[0].tests[0].results[0].steps;
+  assert.deepEqual(before.steps.map(item => item.kind), ['beforeAll', 'beforeEach', undefined, 'beforeAll', 'beforeEach', undefined]);
+  assert.equal('kind' in login, false);
+  assert.deepEqual(analyze(report).sharedHooks.map(hook => hook.line), [4, 9, 11, 12]);
 });

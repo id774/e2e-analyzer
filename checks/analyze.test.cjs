@@ -19,6 +19,7 @@
 // v1.1 2026-12-29
 //      Verify that setup hooks that were not recorded are not reported as none.
 //      Verify runs without tests, several waits in a step, and removed secrets.
+//      Verify that the recorded kind of a hook decides whether it is listed.
 // v1.0 2026-12-28
 //      Initial release.
 
@@ -228,4 +229,11 @@ test('report beforeEach shared by plain tests without test.step, but not beforeA
   assert.equal(data.waits.count, 2);
   assert.match(data.findings[1].evidence, /a\.spec\.js:3 ran for 2 tests/);
   assert.deepEqual(analyze(report(plain('one'))).sharedHooks, []);
+});
+
+test('the recorded kind of a hook is preferred to its title', () => {
+  const hook = (title, line, kind) => ({ ...step(title, 10, [], 'hook'), kind, location: { file: 'a.spec.js', line, column: 1 } });
+  const plain = id => spec(id, result([step('Before Hooks', 40, [hook('prepare', 1, 'beforeAll'), hook('beforeAll hook', 2),
+    hook('beforeAll hook', 3, 'beforeEach'), hook('open', 4, 'beforeEach'), hook('unknown', 5)], 'hook')]));
+  assert.deepEqual(analyze(report(plain('one'), plain('two'))).sharedHooks.map(item => item.line), [3, 4, 5]);
 });
