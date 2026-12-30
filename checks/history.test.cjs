@@ -12,7 +12,7 @@
 //
 // Author: Masahiro Eguchi
 // Author: id774 (More info: https://id774.net)
-// Source Code: https://github.com/id774/e2e-analyzer
+// Source Code: https://github.com/id774/e2e-audit
 // License: The MIT License.
 // Contact: idnanashi@gmail.com
 //
@@ -28,7 +28,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const cli = path.resolve(__dirname, '../bin/e2e-analyzer.cjs');
+const cli = path.resolve(__dirname, '../bin/e2e-audit.cjs');
 const outcomes = { P: ['expected', 'passed'], F: ['unexpected', 'failed'], S: ['skipped'], K: ['flaky', 'failed', 'passed'] };
 // An outcome is P, F, S, or K for a flaky test, or the duration of a test that passed.
 function spec(id, outcome, { line = 1, project = 'web' } = {}) {
@@ -140,7 +140,7 @@ test('T24 reads only the earlier Playwright reports in the directory', t => {
 test('accepts the standard report and the bundled reporter, and does not change the exit code', t => {
   const { write, run } = project(t);
   const recorded = JSON.parse(report(1, spec('a', 'P')));
-  recorded.suites = [{ title: 'E2E Analyzer', specs: recorded.suites[0].specs }];
+  recorded.suites = [{ title: 'E2E Audit', specs: recorded.suites[0].specs }];
   write('runs/1.json', JSON.stringify(recorded));
   const standard = JSON.parse(report(2, spec('a', 'K')));
   standard.suites = [{ file: 'a.spec.ts', specs: [], suites: standard.suites }];
@@ -160,7 +160,7 @@ test('the terminal shows five entries of each list, and the HTML page shows all 
     'Failures without an earlier result\n  a.spec.ts:9  web  Failure\nUnstable tests\n',
     '  a.spec.ts:8  web  3 failed and 0 flaky of 6 runs  50% failed · 0% flaky\n', '  +4 more. Use --json or --out for all unstable tests.\n',
     'Slower tests\n  5.00 s  median 0.00 s  a.spec.ts:10  web\n']) assert.ok(stdout.includes(part), part + stdout);
-  const page = fs.readFileSync(file('out/e2e-analyzer.html'), 'utf8');
+  const page = fs.readFileSync(file('out/e2e-audit.html'), 'utf8');
   assert.match(page, /<h2>Comparison with 5 earlier runs<\/h2>/);
   assert.equal(page.match(/<td>1<\/td><td>web<\/td><td>Failure<\/td>/g).length, 8);
   assert.equal(page.match(/<td>50% failed · 0% flaky<\/td>|<td>17% failed · 0% flaky<\/td>|<td>rate not determined<\/td>/g).length, 9);
@@ -177,7 +177,7 @@ const times = 'The reports for --history must have different start times, and th
 test('T25 refuses unusable reports of earlier runs without writing a file', t => {
   const { root, file, write, run } = project(t);
   const fail = (message, result = run('--out', 'out', '--baseline', 'base.json', '--update-baseline', '--annotate')) => {
-    assert.deepEqual([result.status, result.stdout, result.stderr], [2, '', 'E2E Analyzer: ' + message + '\n']);
+    assert.deepEqual([result.status, result.stdout, result.stderr], [2, '', 'E2E Audit: ' + message + '\n']);
     for (const name of ['out', 'base.json']) assert.equal(fs.existsSync(file(name)), false);
   };
   const other = (...args) => spawnSync(process.execPath, [cli, ...args], { cwd: root, encoding: 'utf8' });
@@ -240,8 +240,8 @@ test('T31 no name, message, ID, or path from a report reaches an output', t => {
   assert.deepEqual([text.status, json.status], [0, 0], text.stderr + json.stderr);
   const data = JSON.parse(json.stdout);
   assert.deepEqual([data.settings.length, data.related.items.length, data.history.failures.length, data.diff.findings.length], [3, 1, 2, 1]);
-  const page = fs.readFileSync(file('out/e2e-analyzer.html'), 'utf8');
-  for (const output of [text.stdout, json.stdout, page, fs.readFileSync(file('out/e2e-analyzer.json'), 'utf8'), fs.readFileSync(file('base.json'), 'utf8')]) {
+  const page = fs.readFileSync(file('out/e2e-audit.html'), 'utf8');
+  for (const output of [text.stdout, json.stdout, page, fs.readFileSync(file('out/e2e-audit.json'), 'utf8'), fs.readFileSync(file('base.json'), 'utf8')]) {
     assert.doesNotMatch(output, /PRIVATE|MARKER/);
     assert.ok(!output.includes(root));
   }

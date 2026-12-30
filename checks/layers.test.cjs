@@ -11,7 +11,7 @@
 //
 // Author: Masahiro Eguchi
 // Author: id774 (More info: https://id774.net)
-// Source Code: https://github.com/id774/e2e-analyzer
+// Source Code: https://github.com/id774/e2e-audit
 // License: The MIT License.
 // Contact: idnanashi@gmail.com
 //
@@ -87,7 +87,7 @@ test('reject unknown evidence before sending anything and keep errors free of ra
 });
 
 test('CLI only uses network when opted in and never silently fakes OpenAI answers',()=>{
-  const cli = require.resolve('../bin/e2e-analyzer.cjs');
+  const cli = require.resolve('../bin/e2e-audit.cjs');
   const run = (...args) => spawnSync(process.execPath,[cli,'--no-report','--json',...args],
     {encoding:'utf8',cwd:require('node:path').resolve(__dirname,'..'),env:{...process.env,OPENAI_API_KEY:''}});
   assert.equal(JSON.parse(run().stdout).layers,undefined);

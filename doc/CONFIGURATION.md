@@ -1,13 +1,13 @@
 # Configuration
 
 This document defines the command options, environment variables, default
-values, and exit codes of E2E Analyzer. Instructions for typical tasks are in
+values, and exit codes of E2E Audit. Instructions for typical tasks are in
 the [user guide](USER_GUIDE.md).
 
-## The e2e-analyzer command
+## The e2e-audit command
 
 ```text
-node bin/e2e-analyzer.cjs [directory] [options]
+node bin/e2e-audit.cjs [directory] [options]
 ```
 
 | Argument or option | Default | Meaning |
@@ -15,7 +15,7 @@ node bin/e2e-analyzer.cjs [directory] [options]
 | `directory` | Working directory | Project directory to scan. Only one directory is accepted |
 | `--input FILE` | None | Playwright JSON report to analyze in addition to the source |
 | `--no-report` | Off | Disable automatic report discovery |
-| `--out DIR` | None | Write `e2e-analyzer.html` and `e2e-analyzer.json` to this directory and replace existing files with those names |
+| `--out DIR` | None | Write `e2e-audit.html` and `e2e-audit.json` to this directory and replace existing files with those names |
 | `--layers MODE` | None | Suggest test layers with `preview` or `openai` |
 | `--history DIR` | None | Compare the report with the earlier Playwright JSON reports in this directory |
 | `--diff FILE` | None | Show the findings on the lines that this unified diff adds |
@@ -121,13 +121,13 @@ the `--reporter` option of Playwright or in its configuration file.
 ```js
 reporter: [
   ['list'],
-  ['/path/to/e2e-analyzer/lib/reporter.cjs', { outputFile: 'out/report.json' }],
+  ['/path/to/e2e-audit/lib/reporter.cjs', { outputFile: 'out/report.json' }],
 ],
 ```
 
 The output path is selected in this order.
 
-1. The environment variable `E2E_ANALYZER_REPORT`.
+1. The environment variable `E2E_AUDIT_REPORT`.
 2. The reporter option `outputFile`.
 3. `analyzer-report.json` in the working directory.
 
@@ -137,7 +137,7 @@ Missing directories in the path are created, and an existing file is replaced.
 
 | Variable | Used by | Meaning |
 |---|---|---|
-| `E2E_ANALYZER_REPORT` | Reporter, bundled Playwright configuration | Output path of the reporter. The bundled configuration uses the reporter only when this variable is set |
+| `E2E_AUDIT_REPORT` | Reporter, bundled Playwright configuration | Output path of the reporter. The bundled configuration uses the reporter only when this variable is set |
 | `BUG` | Sample shop | Fault to inject: `none` (default), `coupon`, `shipping`, `decline`, `duplicate`, or `cart` |
 | `LATENCY_MS` | Sample shop, `demo`, `bench`, `faults` | Delay in milliseconds for each login, cart, address, and order request. The default is 120 |
 | `PORT` | `node app/server.cjs` | Port of the sample shop when it is started directly. The default is 4173 |
@@ -145,6 +145,6 @@ Missing directories in the path are created, and an existing file is replaced.
 | `GITHUB_STEP_SUMMARY` | `lib/ci.cjs` | File that receives the job summary. GitHub Actions sets it |
 | `GITHUB_WORKSPACE` | `--annotate` | Directory to which the paths in annotations are relative. GitHub Actions sets it. The default is the working directory |
 
-The `demo`, `bench`, and `faults` commands set `E2E_ANALYZER_REPORT`, `BUG`,
+The `demo`, `bench`, and `faults` commands set `E2E_AUDIT_REPORT`, `BUG`,
 and `LATENCY_MS` for each run themselves. Setting `BUG` or
-`E2E_ANALYZER_REPORT` has no effect on them.
+`E2E_AUDIT_REPORT` has no effect on them.

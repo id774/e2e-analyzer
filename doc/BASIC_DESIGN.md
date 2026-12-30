@@ -1,6 +1,6 @@
 # Basic Design
 
-This document defines the components of E2E Analyzer, their responsibilities,
+This document defines the components of E2E Audit, their responsibilities,
 the flow of data between them, and the invariants that hold across them. The
 exact rules and formats are defined in
 [DETAILED_DESIGN.md](DETAILED_DESIGN.md).
@@ -9,7 +9,7 @@ exact rules and formats are defined in
 
 | Entry point | Use | Distribution |
 |---|---|---|
-| `bin/e2e-analyzer.cjs` | Scan of source and JSON reports without running tests | npm package and clone |
+| `bin/e2e-audit.cjs` | Scan of source and JSON reports without running tests | npm package and clone |
 | `cli.cjs` | Timing analysis, demo, benchmark, and fault verification | Clone only |
 
 The reporter in `lib/reporter.cjs` is not an entry point of its own. Playwright
@@ -20,7 +20,7 @@ writes.
 
 | Component | Responsibility |
 |---|---|
-| `bin/e2e-analyzer.cjs` | Passes the command line arguments to `lib/scan.cjs` and reports a missing parser |
+| `bin/e2e-audit.cjs` | Passes the command line arguments to `lib/scan.cjs` and reports a missing parser |
 | `lib/scan.cjs` | Parses and checks the options of the command, runs the scan, and sets the exit code |
 | `lib/baseline.cjs` | Reads and writes a baseline and compares it with the current findings |
 | `lib/history.cjs` | Reads the reports of earlier runs and compares them with the current run |
@@ -62,7 +62,7 @@ project directory
   -> lib/diff.cjs             only with --diff
   -> lib/baseline.cjs         only with --baseline
   -> lib/layers.cjs           only with --layers
-  -> terminal, annotations, e2e-analyzer.json, e2e-analyzer.html
+  -> terminal, annotations, e2e-audit.json, e2e-audit.html
 ```
 
 ### Timing analysis
@@ -92,7 +92,7 @@ cli.cjs demo | bench | faults
 ## Direction of dependencies
 
 - `bin/` and `cli.cjs` depend on `lib/`. No module in `lib/` depends on them.
-- The modules behind the `e2e-analyzer` command are `scan`, `scan-report`,
+- The modules behind the `e2e-audit` command are `scan`, `scan-report`,
   `baseline`, `history`, `diff`, `project`, `resolve`, `inspect-source`,
   `inspect-results`, `relate`, and `layers`. They do not depend on the timing or
   benchmark modules, so the npm package contains only these eleven.

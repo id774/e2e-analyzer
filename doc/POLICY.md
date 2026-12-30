@@ -1,14 +1,14 @@
 # Policy: implementation and maintenance rules
 
 This document defines the repository-wide implementation and maintenance rules
-for `e2e-analyzer`.
+for `e2e-audit`.
 
 The policy is intentionally organized in three layers.
 
 - Section 0 states the governing principle that constrains every later rule.
 - Section 1 states general policy that remains meaningful independently of this
   repository's product, domain, language, framework, cloud, and layout.
-- Section 2 specializes those principles for `e2e-analyzer`.
+- Section 2 specializes those principles for `e2e-audit`.
 
 Sections 0 and 1 are repository-independent policy principles. They are not a
 template whose wording overrides repository-specific requirements. Section 2
@@ -515,18 +515,18 @@ and source-header metadata are repository-specific. They belong in the
 repository-specific policy or authoritative license documents rather than in
 this reusable General Policy.
 
-## 2. `e2e-analyzer`-Specific Policy
+## 2. `e2e-audit`-Specific Policy
 
 ### 2.1 Product Position and Sources of Truth
 
-`e2e-analyzer` is a local diagnostic tool for Playwright end-to-end test
+`e2e-audit` is a local diagnostic tool for Playwright end-to-end test
 suites. It reads test source and recorded results, points at places that make a
 suite slow or fragile, and shows the failure to look at first. It also carries a
 small checkout benchmark that measures the cost of fixed waits and repeated
 steps and verifies that a faster setup still detects injected faults.
 
-This repository is a fork of `ma-eguchi/e2e-analyzer`. The `e2e-analyzer`
-package on npm is published from that repository, not from this one.
+E2E Audit is derived from version 0.1.0 of `ma-eguchi/e2e-analyzer` and is
+developed independently. It is not published on npm.
 
 The authoritative responsibilities are separated as follows:
 
@@ -559,7 +559,7 @@ speed or cost of a real service or of a whole CI job.
 
 ### 2.3 Repository Structure and Ownership Boundaries
 
-- `bin/` owns the entry point of the `e2e-analyzer` command.
+- `bin/` owns the entry point of the `e2e-audit` command.
 - `lib/` owns analysis, measurement, verdicts, rendering, the reporter, and the
   shared Playwright fixtures.
 - `cli.cjs` owns the command line interface for timing analysis and benchmarks.
@@ -600,7 +600,7 @@ The header contains:
   named on a command line
 - `Author: Masahiro Eguchi`
 - `Author: id774 (More info: https://id774.net)`
-- `Source Code: https://github.com/id774/e2e-analyzer`
+- `Source Code: https://github.com/id774/e2e-audit`
 - `License: The MIT License.`
 - `Contact: idnanashi@gmail.com`
 - a `Version History` section
@@ -656,7 +656,7 @@ The runtime dependency is `@babel/parser` and the development dependency is
 with `package.json`.
 
 The `files` list in `package.json` defines the npm package. A module that the
-`e2e-analyzer` command loads must be listed there, and `npm run check:package`
+`e2e-audit` command loads must be listed there, and `npm run check:package`
 must pass.
 
 Do not run `npm publish` from this repository.

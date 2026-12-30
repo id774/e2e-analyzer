@@ -12,7 +12,7 @@
 //
 // Author: Masahiro Eguchi
 // Author: id774 (More info: https://id774.net)
-// Source Code: https://github.com/id774/e2e-analyzer
+// Source Code: https://github.com/id774/e2e-audit
 // License: The MIT License.
 // Contact: idnanashi@gmail.com
 //
@@ -28,7 +28,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const cli = path.resolve(__dirname, '../bin/e2e-analyzer.cjs');
+const cli = path.resolve(__dirname, '../bin/e2e-audit.cjs');
 const wait = '  await page.waitForTimeout(100);\n';
 const spec = body => "import { test, expect } from '@playwright/test';\ntest('item', async ({ page }) => {\n" + body + '});\n';
 const unreadable = 'Cannot read the diff. Create it with git diff --relative and the prefixes a/ and b/.';
@@ -54,7 +54,7 @@ function project(t) {
   };
   const fail = (args, message, options) => {
     const { status, stdout, stderr } = run(args, options);
-    assert.deepEqual([status, stdout, stderr], [2, '', 'E2E Analyzer: ' + message + '\n']);
+    assert.deepEqual([status, stdout, stderr], [2, '', 'E2E Audit: ' + message + '\n']);
   };
   return { root, file, write, run, env, selected, fail };
 }
@@ -83,7 +83,7 @@ index 1..2 100644
   const text = run(['--diff', 'changes.diff', '--out', 'out', '--baseline', 'base.json', '--update-baseline']).stdout;
   assert.match(text, /\n\nFindings on changed lines · changes\.diff\n0 errors · 1 warning · 0 notes\n {2}a\.spec\.ts:4:9 {2}fixed-wait {2}\S/);
   assert.ok(text.indexOf('Baseline · ') < text.indexOf('Findings on changed lines'), text);
-  assert.match(fs.readFileSync(file('out/e2e-analyzer.html'), 'utf8'), /<h2>Findings on changed lines · changes\.diff<\/h2>/);
+  assert.match(fs.readFileSync(file('out/e2e-audit.html'), 'utf8'), /<h2>Findings on changed lines · changes\.diff<\/h2>/);
 });
 
 test('the terminal shows five findings on changed lines, and the HTML page shows all of them', t => {
@@ -94,7 +94,7 @@ test('the terminal shows five findings on changed lines, and the HTML page shows
   const section = text.slice(text.indexOf('Findings on changed lines'));
   assert.equal(section.match(/^ {2}a\.spec\.ts:\d+:9 {2}fixed-wait/gm).length, 5);
   assert.match(section, / {2}\+2 more\. Use --json or --out for all findings\./);
-  const page = fs.readFileSync(file('out/e2e-analyzer.html'), 'utf8');
+  const page = fs.readFileSync(file('out/e2e-audit.html'), 'utf8');
   const start = page.indexOf('Findings on changed lines');
   assert.equal(page.slice(start, page.indexOf('</table>', start)).match(/a\.spec\.ts:\d+:9/g).length, 7);
 });
@@ -182,8 +182,8 @@ test('T28 annotates the findings that the options select', t => {
   assert.ok(text.startsWith(plain));
   const lines = commands(text);
   assert.equal(text, plain + lines.join('\n') + '\n');
-  assert.match(lines[0], /^::error file=a\.spec\.ts,line=6,col=\d+,title=E2E Analyzer focused-test::\S/);
-  const at = output => commands(output).map(line => /^::(\w+) file=(.*?),line=(\d+),col=\d+,title=E2E Analyzer ([\w-]+)::/.exec(line).slice(1).join(' '));
+  assert.match(lines[0], /^::error file=a\.spec\.ts,line=6,col=\d+,title=E2E Audit focused-test::\S/);
+  const at = output => commands(output).map(line => /^::(\w+) file=(.*?),line=(\d+),col=\d+,title=E2E Audit ([\w-]+)::/.exec(line).slice(1).join(' '));
   assert.deepEqual(at(text), ['error a.spec.ts 6 focused-test', 'warning a.spec.ts 3 fixed-wait', 'warning a.spec.ts 4 fixed-wait', 'warning b.spec.ts 3 fixed-wait',
     'notice a.spec.ts 7 skipped-test']);
 
@@ -230,6 +230,6 @@ test('T30 a repeated report is refused by both commands', t => {
   const args = ['--input', 'failed.json', '--input=passed.json', '--out', 'out'];
   fail([...args, '--fail-on', 'warning'], '--input can be given only once.');
   const { status, stdout, stderr } = spawnSync(process.execPath, [path.resolve(__dirname, '../cli.cjs'), 'analyze', ...args], { cwd: root, encoding: 'utf8' });
-  assert.deepEqual([status, stdout, stderr], [1, '', 'E2E Analyzer: --input can be given only once.\n']);
+  assert.deepEqual([status, stdout, stderr], [1, '', 'E2E Audit: --input can be given only once.\n']);
   assert.equal(fs.existsSync(file('out')), false);
 });

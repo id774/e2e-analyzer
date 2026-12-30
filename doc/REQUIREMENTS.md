@@ -1,12 +1,12 @@
 # Requirements
 
 This document defines the purpose, scope, required behavior, and supported
-boundaries of E2E Analyzer. The structure that satisfies these requirements is
+boundaries of E2E Audit. The structure that satisfies these requirements is
 described in [BASIC_DESIGN.md](BASIC_DESIGN.md).
 
 ## Purpose
 
-E2E Analyzer helps developers find what makes a Playwright test suite slow or
+E2E Audit helps developers find what makes a Playwright test suite slow or
 fragile and which failure to look at first. It gives a location or a
 measurement as evidence for each finding, so that a developer can check the
 finding before changing a test.
@@ -164,13 +164,13 @@ same commands, output, and exit codes as a developer.
 
 ### Safe output
 
-- The `e2e-analyzer` command does not write its reports or a baseline through
+- The `e2e-audit` command does not write its reports or a baseline through
   symbolic links, hard links, or special files.
 - HTML reports escape all external text and can be read offline.
 
 ### Handling of information
 
-- The output of the `e2e-analyzer` command does not copy error messages, test
+- The output of the `e2e-audit` command does not copy error messages, test
   titles, test IDs, or absolute paths.
 - Only matcher names and signal labels describe an assertion in a request to
   OpenAI.

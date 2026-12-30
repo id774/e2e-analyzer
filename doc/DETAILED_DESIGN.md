@@ -1,6 +1,6 @@
 # Detailed Design
 
-This document defines how E2E Analyzer selects files, applies its rules, judges
+This document defines how E2E Audit selects files, applies its rules, judges
 runs, computes statistics, and writes its output. Options, environment
 variables, and default values are defined in
 [CONFIGURATION.md](CONFIGURATION.md).
@@ -616,7 +616,7 @@ The terminal shows the first five findings.
 output.
 
 ```text
-::<command> file=<path>,line=<line>,col=<column>,title=E2E Analyzer <rule>::<advice>
+::<command> file=<path>,line=<line>,col=<column>,title=E2E Audit <rule>::<advice>
 ```
 
 - `error`, `warning`, and `info` findings use the commands `error`, `warning`,
@@ -848,9 +848,9 @@ The HTML report shows a notice when the conditions differ.
 
 ## Output formats
 
-### e2e-analyzer.json
+### e2e-audit.json
 
-The `e2e-analyzer` command writes this file with `--out` and prints the same
+The `e2e-audit` command writes this file with `--out` and prints the same
 data with `--json`.
 
 | Field | Content |
@@ -906,7 +906,7 @@ also `null` when a duration is unknown.
 `diff.file` and `history.directory` are reduced to the last name when they are
 outside the scanned directory.
 
-`e2e-analyzer.html` shows the same result as a page.
+`e2e-audit.html` shows the same result as a page.
 
 ### summary.json
 
@@ -951,7 +951,7 @@ longer exists is left out.
 
 ## Safety of output
 
-The `e2e-analyzer` command checks the output directory before it writes a file.
+The `e2e-audit` command checks the output directory before it writes a file.
 It refuses a path that passes through a symbolic link. It also refuses to
 replace an existing output file that is a link or a special file, or that has
 another hard link. The same rules apply when it writes a baseline.

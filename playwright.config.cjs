@@ -5,7 +5,7 @@
 //
 // Author: Masahiro Eguchi
 // Author: id774 (More info: https://id774.net)
-// Source Code: https://github.com/id774/e2e-analyzer
+// Source Code: https://github.com/id774/e2e-audit
 // License: The MIT License.
 // Contact: idnanashi@gmail.com
 
@@ -18,7 +18,7 @@ module.exports = defineConfig({
   timeout: 20000,
   use: { browserName: 'chromium', trace: 'off', screenshot: 'off', video: 'off' },
   projects: ['slow', 'lean', 'fork'].map(name => ({ name })),
-  reporter: process.env.E2E_ANALYZER_REPORT
+  reporter: process.env.E2E_AUDIT_REPORT
     ? [['./lib/reporter.cjs']]
     : [['list']],
 });

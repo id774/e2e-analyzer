@@ -11,7 +11,7 @@
 //
 // Author: Masahiro Eguchi
 // Author: id774 (More info: https://id774.net)
-// Source Code: https://github.com/id774/e2e-analyzer
+// Source Code: https://github.com/id774/e2e-audit
 // License: The MIT License.
 // Contact: idnanashi@gmail.com
 //
@@ -33,11 +33,11 @@ const { inspectResults } = require('../lib/inspect-results.cjs');
 
 test('retries are grouped as attempts of one test, and output needs no environment variable', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'analyzer-'));
-  const saved = process.env.E2E_ANALYZER_REPORT;
-  delete process.env.E2E_ANALYZER_REPORT;
+  const saved = process.env.E2E_AUDIT_REPORT;
+  delete process.env.E2E_AUDIT_REPORT;
   t.after(() => {
     fs.rmSync(dir, { recursive: true });
-    if (saved !== undefined) process.env.E2E_ANALYZER_REPORT = saved;
+    if (saved !== undefined) process.env.E2E_AUDIT_REPORT = saved;
   });
   const outputFile = path.join(dir, 'nested', 'report.json');
   const reporter = new Reporter({ outputFile });
@@ -62,11 +62,11 @@ test('retries are grouped as attempts of one test, and output needs no environme
 
 test('keeps the locator and the location that are needed to group failures', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'analyzer-'));
-  const saved = process.env.E2E_ANALYZER_REPORT;
-  delete process.env.E2E_ANALYZER_REPORT;
+  const saved = process.env.E2E_AUDIT_REPORT;
+  delete process.env.E2E_AUDIT_REPORT;
   t.after(() => {
     fs.rmSync(dir, { recursive: true });
-    if (saved !== undefined) process.env.E2E_ANALYZER_REPORT = saved;
+    if (saved !== undefined) process.env.E2E_AUDIT_REPORT = saved;
   });
   const outputFile = path.join(dir, 'report.json');
   const reporter = new Reporter({ outputFile });
@@ -89,11 +89,11 @@ test('keeps the locator and the location that are needed to group failures', t =
 
 test('removes paths from the first line of a message, but not the comment of an assertion', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'analyzer-'));
-  const saved = process.env.E2E_ANALYZER_REPORT;
-  delete process.env.E2E_ANALYZER_REPORT;
+  const saved = process.env.E2E_AUDIT_REPORT;
+  delete process.env.E2E_AUDIT_REPORT;
   t.after(() => {
     fs.rmSync(dir, { recursive: true });
-    if (saved !== undefined) process.env.E2E_ANALYZER_REPORT = saved;
+    if (saved !== undefined) process.env.E2E_AUDIT_REPORT = saved;
   });
   const outputFile = path.join(dir, 'report.json');
   for (const [message, expected] of [
@@ -113,11 +113,11 @@ test('removes paths from the first line of a message, but not the comment of an 
 
 test('keeps the cause of a strict locator violation and the kind of a hook', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'analyzer-'));
-  const saved = process.env.E2E_ANALYZER_REPORT;
-  delete process.env.E2E_ANALYZER_REPORT;
+  const saved = process.env.E2E_AUDIT_REPORT;
+  delete process.env.E2E_AUDIT_REPORT;
   t.after(() => {
     fs.rmSync(dir, { recursive: true });
-    if (saved !== undefined) process.env.E2E_ANALYZER_REPORT = saved;
+    if (saved !== undefined) process.env.E2E_AUDIT_REPORT = saved;
   });
   const outputFile = path.join(dir, 'report.json');
   const file = path.resolve('e2e/a.spec.ts');

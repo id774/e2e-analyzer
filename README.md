@@ -1,6 +1,6 @@
-# E2E Analyzer
+# E2E Audit
 
-E2E Analyzer is a local diagnostic tool for Playwright end-to-end tests. It
+E2E Audit is a local diagnostic tool for Playwright end-to-end tests. It
 reads test source and recorded results, points at the places that make a suite
 slow or fragile, and shows the failure to look at first, together with the
 evidence for each finding.
@@ -23,13 +23,13 @@ evidence for each finding.
 
 There are two ways to diagnose a suite.
 
-- The **`e2e-analyzer` command** reads test source and, when one is available, a
+- The **`e2e-audit` command** reads test source and, when one is available, a
   Playwright JSON report. It does not run the tests.
 - The **timing analysis** measures hooks and individual operations. You run your
   tests with the reporter in [`lib/reporter.cjs`](lib/reporter.cjs) and pass the
   recorded file to `cli.cjs analyze`.
 
-The npm package contains only the `e2e-analyzer` command. The reporter and
+The npm package contains only the `e2e-audit` command. The reporter and
 `cli.cjs analyze` are used from a clone of this repository, and they do not need
 `npm ci`.
 
@@ -39,8 +39,8 @@ The repository also contains a small checkout benchmark. It measures how much
 time fixed waits and repeated steps take in a fictional shop, and it verifies
 that a faster setup still detects injected faults.
 
-This repository is a fork of `ma-eguchi/e2e-analyzer`. The `e2e-analyzer`
-package on npm is published from that repository, not from this one.
+E2E Audit is derived from version 0.1.0 of `ma-eguchi/e2e-analyzer` and is
+developed independently. It is not published on npm.
 
 ## Features
 
@@ -104,8 +104,8 @@ To use the version in this repository, clone it and install the parser that the
 command needs.
 
 ```sh
-git clone https://github.com/id774/e2e-analyzer.git
-cd e2e-analyzer
+git clone https://github.com/id774/e2e-audit.git
+cd e2e-audit
 npm ci --omit=dev
 ```
 
@@ -114,10 +114,8 @@ install this version in a project, use it on an offline computer, and run it in
 GitHub Actions. The bundled benchmark and the browser tests need all
 dependencies, which `npm ci` installs without the option.
 
-`npx e2e-analyzer` runs the package published on npm from
-`ma-eguchi/e2e-analyzer` instead of this version. The published version 0.1.0
-does not include the corrections to the diagnosis in version 0.1.1, which are
-listed in [doc/VERSIONS](doc/VERSIONS).
+Do not run `npx e2e-audit` in a project where E2E Audit is not installed. In
+that case, npm could download an unrelated package with the same name.
 
 ## Usage
 
@@ -127,22 +125,22 @@ Run the command from the clone and pass the directory of the project that you
 want to inspect.
 
 ```sh
-node bin/e2e-analyzer.cjs ../my-app
+node bin/e2e-audit.cjs ../my-app
 ```
 
 If you already have a Playwright JSON report, pass it with `--input`. Use
-`--out` to save the result as `e2e-analyzer.html` and `e2e-analyzer.json`.
+`--out` to save the result as `e2e-audit.html` and `e2e-audit.json`.
 Existing files with those names are replaced.
 
 ```sh
-node bin/e2e-analyzer.cjs ../my-app --input ../my-app/results.json --out ../my-app/diagnosis
+node bin/e2e-audit.cjs ../my-app --input ../my-app/results.json --out ../my-app/diagnosis
 ```
 
 | Option | Effect |
 |---|---|
 | `--input FILE` | Analyze this Playwright JSON report in addition to the source |
 | `--no-report` | Disable automatic report discovery |
-| `--out DIR` | Write `e2e-analyzer.html` and `e2e-analyzer.json` |
+| `--out DIR` | Write `e2e-audit.html` and `e2e-audit.json` |
 | `--layers MODE` | Suggest test layers with `preview` (local rules) or `openai` (sends matcher and signal labels to OpenAI) |
 | `--history DIR` | Compare the report with the earlier Playwright JSON reports in this directory |
 | `--diff FILE` | Show the findings on the lines that this unified diff adds |
@@ -171,8 +169,8 @@ it records. Run both commands in the directory of your project. This example
 assumes that the clone is next to it.
 
 ```sh
-npx playwright test --reporter=list,../e2e-analyzer/lib/reporter.cjs
-node ../e2e-analyzer/cli.cjs analyze --input analyzer-report.json --out analyzer-result
+npx playwright test --reporter=list,../e2e-audit/lib/reporter.cjs
+node ../e2e-audit/cli.cjs analyze --input analyzer-report.json --out analyzer-result
 ```
 
 Open `analyzer-result/index.html` in a browser. The same data is in
@@ -245,7 +243,7 @@ explains when to use each command.
 ## Repository structure
 
 ```text
-bin/                  Entry point of the e2e-analyzer command
+bin/                  Entry point of the e2e-audit command
 lib/                  Analysis, measurement, reports, reporter, and fixtures
 cli.cjs               Command line for timing analysis and benchmarks
 app/                  Local sample shop
