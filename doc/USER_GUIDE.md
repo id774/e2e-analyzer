@@ -108,6 +108,12 @@ Check out this repository in a directory whose name starts with a period. The
 scan skips such directories. In a directory with another name, the scan would
 also count the sample tests of this repository.
 
+This does not work when your configuration sets `testDir` to the root directory
+of your project, because Playwright and the scan then read every directory
+except `node_modules`. In that case, install the command in your project as
+described in
+[Install from a local package file](#install-from-a-local-package-file).
+
 ```yaml
 - uses: actions/checkout@v5
 - uses: actions/checkout@v5
@@ -588,6 +594,11 @@ Version 0.2.0 reads `playwright-ct.config` files, so the results of a project
 with component tests can change. The `symptom` of a failure now names every
 documented assertion of Playwright. Earlier versions showed many of them as
 `Timeout` or `Failure`.
+
+Version 0.2.0 examines every directory of a `testDir` that the configuration
+sets, except for `node_modules`. Earlier versions left out directories such as
+`build` or `vendor` without a message. A project with tests in such a directory
+can show more test files and findings than before.
 
 Version 0.2.0 leaves out a `testDir` when it is certain that no project uses it.
 A project with such a directory can show fewer test files and findings than
