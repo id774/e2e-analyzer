@@ -17,6 +17,8 @@
 // Contact: idnanashi@gmail.com
 //
 // Version History:
+// v1.1 2026-12-31
+//      Read the result of npm pack in the format of npm 12 as well.
 // v1.0 2026-12-28
 //      Initial release.
 
@@ -38,7 +40,8 @@ const exec = (name, args, opts = {}) =>
   execFileSync(name, args, { cwd, encoding: 'utf8', timeout: 120000, env: localEnv, ...opts });
 
 try {
-  const [pack] = JSON.parse(exec('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', temp], { cwd: root }));
+  // npm 12 returns an object with the package name as its key. Earlier versions return an array.
+  const [pack] = Object.values(JSON.parse(exec('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', temp], { cwd: root })));
   assert.deepEqual(pack.files.map(f => f.path).sort(), [...pkg.files, 'LICENSE', 'README.md', 'package.json'].sort());
   assert.equal(pack.files.find(f => f.path === pkg.bin[command]).mode & 0o111, 0o111);
   fs.mkdirSync(path.join(cwd, 'e2e'), { recursive: true });
