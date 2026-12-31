@@ -36,6 +36,8 @@ v0.2.0 (Release Date: TBD)
 - Count every fixed wait in a named step, and show a fault verification that
   was stopped.
 - Leave out a testDir when it is certain that no project uses it.
+- Examine every directory of a testDir that the configuration sets, except for
+  node_modules, so that tests in build or vendor are no longer missed.
 - Leave a beforeAll hook with its own title out of the shared setup hooks.
 - Rename E2E Analyzer to E2E Audit. The command, its reports, and the recorded
   run use e2e-audit names, and E2E_AUDIT_REPORT replaces E2E_ANALYZER_REPORT.

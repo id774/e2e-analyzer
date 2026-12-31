@@ -17,6 +17,9 @@
 // Contact: idnanashi@gmail.com
 //
 // Version History:
+// v1.2 2026-12-31
+//      Verify that every directory of a named testDir is examined, except for
+//      node_modules.
 // v1.1 2026-12-29
 //      Verify imported files, custom test functions, and the exit code for a
 //      missing parser. Verify the configuration of component tests.
@@ -53,12 +56,12 @@ function project(t) {
   return { root, file, write, run };
 }
 
-test('respects local testDir, ignores other runners, symlinks and generated directories', t => {
+test('respects local testDir, ignores other runners, symlinks and node_modules', t => {
   const {root, write, file, run} = project(t);
   write('playwright.config.ts', "require('fs').writeFileSync('ran',''); export default {testDir:'e2e'}");
   write('e2e/a.spec.ts', spec);
   write('e2e/unit.test.ts', "import {test} from 'vitest'; test('unit', ()=>{})");
-  for (const dir of ['unit','e2e/.cache','e2e/test-results','e2e/node_modules']) write(dir+'/b.spec.ts', spec);
+  for (const dir of ['unit','e2e/node_modules','e2e/build/node_modules']) write(dir+'/b.spec.ts', spec);
   fs.symlinkSync(file('unit'), file('e2e/link'));
   fs.symlinkSync(file('unit/b.spec.ts'), file('e2e/b.spec.ts'));
   const before = fs.readdirSync(root);
@@ -340,14 +343,43 @@ test('reports a project whose tests are all unrecognized instead of failing', t 
   assert.equal(run('--fail-on', 'warning').status, 1);
 });
 
+test('examines every directory of a named testDir except node_modules', t => {
+  const {root, file, write, run} = project(t);
+  const names = ['.hidden', 'a-snapshots', 'artifacts', 'build', 'coverage', 'dist', 'out', 'sub', 'target', 'test-results', 'vendor'];
+  for (const name of [...names, 'node_modules']) write('e2e/' + name + '/a.spec.ts', spec);
+  write('build/e2e/b.spec.ts', spec);
+  const files = () => scan(root).findings.map(f => f.file);
+  const all = names.map(name => 'e2e/' + name + '/a.spec.ts').sort();
+  write('playwright.config.ts', "export default { testDir: 'e2e' }");
+  assert.deepEqual(files(), all);
+  assert.deepEqual(scan(root).warnings, []);
+  // A generated directory can also be the testDir itself.
+  write('playwright.config.ts', "export default { projects: [{ testDir: 'e2e' }, { testDir: 'build/e2e' }, { testDir: 'e2e/build' }] }");
+  assert.deepEqual(files(), ['build/e2e/b.spec.ts', ...all]);
+  assert.deepEqual(scan(root).warnings, []);
+  // Without a named testDir, the ordinary rules apply.
+  for (const config of ['{}', "{ projects: [{ name: 'a' }] }"]) {
+    write('playwright.config.ts', 'export default ' + config);
+    assert.deepEqual(files(), ['e2e/sub/a.spec.ts'], config);
+  }
+  // A helper in such a directory is followed, and a focused test there reaches the threshold.
+  write('playwright.config.ts', "export default { testDir: 'e2e' }");
+  write('e2e/vendor/a.spec.ts', importing("import '../build/helper';", "test.only('a', () => {});"));
+  write('e2e/build/helper.ts', wait);
+  assert.ok(files().includes('e2e/build/helper.ts'));
+  assert.deepEqual(scan(root).warnings, []);
+  assert.equal(run('--fail-on', 'error').status, 1);
+  assert.ok(fs.existsSync(file('e2e/node_modules/a.spec.ts')));
+});
+
 test('warns about a testDir that the scan does not reach', t => {
   const {root, file, write} = project(t);
   const reason = 'Could not scan a testDir. It is missing, excluded, or behind a symbolic link.';
   write('e2e/a.spec.ts', spec);
-  write('build/e2e/b.spec.ts', spec);
+  write('node_modules/e2e/b.spec.ts', spec);
   write('real/c.spec.ts', spec);
   fs.symlinkSync(file('real'), file('linked'));
-  for (const dir of ['build/e2e', 'missing', 'linked', 'e2e/a.spec.ts']) {
+  for (const dir of ['node_modules/e2e', 'missing', 'linked', 'e2e/a.spec.ts']) {
     write('playwright.config.ts', `export default { projects: [{ testDir: 'e2e' }, { testDir: '${dir}' }] }`);
     assert.deepEqual(scan(root).warnings, [{ file: 'playwright.config.ts', reason }], dir);
   }

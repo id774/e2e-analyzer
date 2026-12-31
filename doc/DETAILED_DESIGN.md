@@ -18,6 +18,11 @@ The scan walks the project directory and skips the following entries.
   `__snapshots__`, `target`, or `storybook-static`.
 - Directories whose names end with `-snapshots`.
 
+In a test directory that a configuration names with a literal `testDir`, the scan
+collects the test files of every directory except `node_modules`, as Playwright
+does. Symbolic links are still skipped. The additional directories are not
+searched for configuration files or a `package.json`.
+
 A directory that cannot be listed produces a scope warning.
 
 ### Names and size limits
@@ -47,8 +52,8 @@ The directories to scan are determined as follows.
 
 - A literal `testDir` is resolved from the directory of the configuration file.
   An absolute path or a path outside the scanned directory is ignored with a
-  scope warning. A directory that is missing, that the scan skips, or that is
-  reached through a symbolic link also produces a scope warning.
+  scope warning. A directory that is missing, that is inside `node_modules`, or
+  that is reached through a symbolic link also produces a scope warning.
 - A project without `testDir` uses the directory of the configuration file when
   the configuration sets no `testDir` of its own.
 - A configuration in which no literal `testDir` is found uses its own
