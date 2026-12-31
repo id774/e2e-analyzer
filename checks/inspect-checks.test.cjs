@@ -12,7 +12,7 @@
 //
 // Author: Masahiro Eguchi
 // Author: id774 (More info: https://id774.net)
-// Source Code: https://github.com/id774/e2e-analyzer
+// Source Code: https://github.com/id774/e2e-audit
 // License: The MIT License.
 // Contact: idnanashi@gmail.com
 //
@@ -29,7 +29,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { inspectSource } = require('../lib/inspect-source.cjs');
 
-const cli = path.resolve(__dirname, '../bin/e2e-analyzer.cjs');
+const cli = path.resolve(__dirname, '../bin/e2e-audit.cjs');
 const imports = "import { test, expect } from '@playwright/test';\n";
 const added = ['missing-await', 'no-assertion', 'one-shot-check', 'swallowed-assertion'];
 const inspect = (source, options) => inspectSource(source, 'a.spec.ts', options).findings.filter(f => added.includes(f.rule));

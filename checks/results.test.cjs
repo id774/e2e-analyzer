@@ -11,7 +11,7 @@
 //
 // Author: Masahiro Eguchi
 // Author: id774 (More info: https://id774.net)
-// Source Code: https://github.com/id774/e2e-analyzer
+// Source Code: https://github.com/id774/e2e-audit
 // License: The MIT License.
 // Contact: idnanashi@gmail.com
 //
@@ -149,7 +149,7 @@ test('runs that were deleted are left out of the combined result', t => {
 test('the usage message names the command that exists', () => {
   for (const args of [[], ['--help'], ['unknown']]) {
     const { status, stdout, stderr } = spawnSync(process.execPath, [path.resolve(__dirname, '../cli.cjs'), ...args], { encoding: 'utf8' });
-    assert.deepEqual([status, stdout, stderr], [1, '', 'E2E Analyzer: Usage: node cli.cjs analyze --input <dir|report.json> --out <dir>, ' +
+    assert.deepEqual([status, stdout, stderr], [1, '', 'E2E Audit: Usage: node cli.cjs analyze --input <dir|report.json> --out <dir>, ' +
       'or node cli.cjs demo|bench|faults [options]\n']);
   }
 });

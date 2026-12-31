@@ -14,11 +14,13 @@
 //
 // Author: Masahiro Eguchi
 // Author: id774 (More info: https://id774.net)
-// Source Code: https://github.com/id774/e2e-analyzer
+// Source Code: https://github.com/id774/e2e-audit
 // License: The MIT License.
 // Contact: idnanashi@gmail.com
 //
 // Version History:
+// v1.2 2026-12-31
+//      Use the name E2E Audit in messages.
 // v1.1 2026-12-29
 //      Refuse a repeated --input option, and name the command in the usage.
 // v1.0 2026-12-28
@@ -54,6 +56,6 @@ async function main([mode, ...args]) {
   if (!require('./lib/output.cjs').publish(dir)) process.exitCode = 1;
 }
 main(process.argv.slice(2)).catch(err => {
-  console.error('E2E Analyzer:', err.message);
+  console.error('E2E Audit:', err.message);
   process.exitCode = 1;
 });

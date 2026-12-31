@@ -12,7 +12,7 @@
 //
 // Author: Masahiro Eguchi
 // Author: id774 (More info: https://id774.net)
-// Source Code: https://github.com/id774/e2e-analyzer
+// Source Code: https://github.com/id774/e2e-audit
 // License: The MIT License.
 // Contact: idnanashi@gmail.com
 //
@@ -29,7 +29,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { scan } = require('../lib/project.cjs');
 
-const cli = path.resolve(__dirname, '../bin/e2e-analyzer.cjs');
+const cli = path.resolve(__dirname, '../bin/e2e-audit.cjs');
 const wait = 'export const pause = page => page.waitForTimeout(100);\n';
 const reason = 'Could not follow a local import. Findings in imported files may be missing.';
 const unread = 'Could not read all path settings. Imports through path aliases may be missing.';

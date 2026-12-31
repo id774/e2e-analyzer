@@ -12,7 +12,7 @@
 //
 // Author: Masahiro Eguchi
 // Author: id774 (More info: https://id774.net)
-// Source Code: https://github.com/id774/e2e-analyzer
+// Source Code: https://github.com/id774/e2e-audit
 // License: The MIT License.
 // Contact: idnanashi@gmail.com
 //
@@ -29,7 +29,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { terminal, html, describe } = require('../lib/scan-report.cjs');
 
-const cli = path.resolve(__dirname, '../bin/e2e-analyzer.cjs');
+const cli = path.resolve(__dirname, '../bin/e2e-audit.cjs');
 const imports = "import { test } from '@playwright/test';\n";
 const attempt = (status = 'passed', steps) => ({ status, duration: 10, ...(steps ? { steps } : {}) });
 const spec = (file, line, status = 'expected', results = [attempt()], extra) => ({ file, line, ...extra, tests: [{ status, results }] });

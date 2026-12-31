@@ -12,7 +12,7 @@
 //
 // Author: Masahiro Eguchi
 // Author: id774 (More info: https://id774.net)
-// Source Code: https://github.com/id774/e2e-analyzer
+// Source Code: https://github.com/id774/e2e-audit
 // License: The MIT License.
 // Contact: idnanashi@gmail.com
 //
@@ -29,11 +29,11 @@ const os = require('node:os');
 const path = require('node:path');
 const { terminal, html } = require('../lib/scan-report.cjs');
 
-const cli = path.resolve(__dirname, '../bin/e2e-analyzer.cjs');
+const cli = path.resolve(__dirname, '../bin/e2e-audit.cjs');
 const wait = '  await page.waitForTimeout(100);\n';
 const spec = body => "import { test } from '@playwright/test';\ntest('item', async ({page}) => {\n" + body + '});\n';
 const dynamic = 'Custom patterns or dynamic settings. File selection is approximate.';
-const unreadable = 'E2E Analyzer: Cannot read the baseline. Check the path and format, or create the file with --update-baseline.\n';
+const unreadable = 'E2E Audit: Cannot read the baseline. Check the path and format, or create the file with --update-baseline.\n';
 const compare = ['--baseline', 'base.json'];
 const update = [...compare, '--update-baseline'];
 
@@ -164,7 +164,7 @@ test('writing a baseline replaces a file safely and refuses links', t => {
   const { file, write, read, run } = project(t);
   const fail = (args, message) => {
     const result = run(...args);
-    assert.deepEqual([result.status, result.stdout, result.stderr], [2, '', 'E2E Analyzer: ' + message + '\n']);
+    assert.deepEqual([result.status, result.stdout, result.stderr], [2, '', 'E2E Audit: ' + message + '\n']);
   };
   fail(['--update-baseline'], '--update-baseline requires --baseline.');
   fail(['--baseline', ''], 'Check the paths. See --help.');
@@ -197,19 +197,19 @@ test('a refused output directory leaves the baseline unchanged', t => {
   assert.equal(run(...update).status, 0);
   const before = read('base.json');
   write('tests/a.spec.ts', spec(wait));
-  write('real/e2e-analyzer.json', 'unchanged');
+  write('real/e2e-audit.json', 'unchanged');
   fs.symlinkSync(file('real'), file('linked'));
   fs.symlinkSync(file('missing'), file('dangling'));
   write('hard/a.txt', '');
-  fs.linkSync(file('hard/a.txt'), file('hard/e2e-analyzer.html'));
+  fs.linkSync(file('hard/a.txt'), file('hard/e2e-audit.html'));
   for (const out of ['linked', 'linked/new', 'dangling', 'hard', 'base.json', 'base.json/new']) {
     const { status, stdout } = run(...update, '--out', out);
     assert.deepEqual([status, stdout, read('base.json')], [2, '', before], out);
   }
-  assert.equal(read('real/e2e-analyzer.json'), 'unchanged');
+  assert.equal(read('real/e2e-audit.json'), 'unchanged');
   assert.equal(run(...update, '--out', 'new/out').status, 0);
   assert.notEqual(read('base.json'), before);
-  assert.deepEqual(fs.readdirSync(file('new/out')).sort(), ['e2e-analyzer.html', 'e2e-analyzer.json']);
+  assert.deepEqual(fs.readdirSync(file('new/out')).sort(), ['e2e-audit.html', 'e2e-audit.json']);
 });
 
 test('JSON output stays valid while a baseline is written', t => {

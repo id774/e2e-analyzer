@@ -19,17 +19,16 @@ You need Git, Node.js 22 or newer, and npm.
 | Use a computer that cannot reach the npm registry | [Copy to an offline computer](#copy-to-an-offline-computer) |
 | Check pull requests | [Run in GitHub Actions](#run-in-github-actions) |
 
-Do not run `npx e2e-analyzer` in a project where this version is not
-installed. In that case, npm offers the package that is published from
-`ma-eguchi/e2e-analyzer` instead.
+Do not run `npx e2e-audit` in a project where this version is not installed. In
+that case, npm could download an unrelated package with the same name.
 
 ### Run from a clone
 
 ```sh
-git clone https://github.com/id774/e2e-analyzer.git
-cd e2e-analyzer
+git clone https://github.com/id774/e2e-audit.git
+cd e2e-audit
 npm ci --omit=dev
-node bin/e2e-analyzer.cjs ../my-app
+node bin/e2e-audit.cjs ../my-app
 ```
 
 `--omit=dev` leaves out Playwright, which only the bundled benchmark and the
@@ -44,8 +43,8 @@ directory. The directory that contains the link must be in your `PATH`.
 
 ```sh
 mkdir -p ~/.local/bin
-ln -s "$PWD/bin/e2e-analyzer.cjs" ~/.local/bin/e2e-analyzer
-e2e-analyzer ../my-app
+ln -s "$PWD/bin/e2e-audit.cjs" ~/.local/bin/e2e-audit
+e2e-audit ../my-app
 ```
 
 To update the clone, run these commands in it.
@@ -71,8 +70,8 @@ Create a package file in the clone and install it in your project.
 mkdir -p ../my-app/vendor
 npm pack --pack-destination ../my-app/vendor
 cd ../my-app
-npm install --save-dev ./vendor/e2e-analyzer-<version>.tgz
-npx --no -- e2e-analyzer .
+npm install --save-dev ./vendor/e2e-audit-<version>.tgz
+npx --no -- e2e-audit .
 ```
 
 Replace `<version>` with the version in the file name that `npm pack` prints.
@@ -81,7 +80,7 @@ Commit the package file together with `package.json` and `package-lock.json`,
 so that `npm ci` works for other developers and in CI. The option `--no`
 prevents npm from downloading another package with the same name.
 
-The package file contains only the `e2e-analyzer` command. To measure hooks and
+The package file contains only the `e2e-audit` command. To measure hooks and
 operations, use the reporter and `cli.cjs` from the clone.
 
 ### Copy to an offline computer
@@ -91,7 +90,7 @@ create an archive that includes `node_modules`. Run this command in the parent
 directory of the clone.
 
 ```sh
-tar -czf e2e-analyzer.tar.gz --exclude=.git e2e-analyzer
+tar -czf e2e-audit.tar.gz --exclude=.git e2e-audit
 ```
 
 Extract the archive on the other computer and run the command there. That
@@ -99,8 +98,8 @@ computer needs Node.js 22 or newer, but it does not need npm or a network
 connection.
 
 ```sh
-tar -xzf e2e-analyzer.tar.gz
-node e2e-analyzer/bin/e2e-analyzer.cjs my-app
+tar -xzf e2e-audit.tar.gz
+node e2e-audit/bin/e2e-audit.cjs my-app
 ```
 
 ### Run in GitHub Actions
@@ -113,15 +112,15 @@ also count the sample tests of this repository.
 - uses: actions/checkout@v5
 - uses: actions/checkout@v5
   with:
-    repository: id774/e2e-analyzer
+    repository: id774/e2e-audit
     ref: <commit>
-    path: .e2e-analyzer
+    path: .e2e-audit
     persist-credentials: false
 - uses: actions/setup-node@v5
   with:
     node-version: 22
-- run: npm ci --omit=dev --prefix .e2e-analyzer
-- run: node .e2e-analyzer/bin/e2e-analyzer.cjs --no-report --fail-on error
+- run: npm ci --omit=dev --prefix .e2e-audit
+- run: node .e2e-audit/bin/e2e-audit.cjs --no-report --fail-on error
 ```
 
 Replace `<commit>` with a full commit ID, so that an update of this repository
@@ -138,7 +137,7 @@ history of both branches.
     "$BASE"...HEAD > changes.diff
   env:
     BASE: ${{ github.event.pull_request.base.sha }}
-- run: node .e2e-analyzer/bin/e2e-analyzer.cjs --no-report --diff changes.diff --annotate
+- run: node .e2e-audit/bin/e2e-audit.cjs --no-report --diff changes.diff --annotate
 ```
 
 GitHub shows the annotations next to the changed lines. See
@@ -149,7 +148,7 @@ GitHub shows the annotations next to the changed lines. See
 Run the command in the clone.
 
 ```sh
-node bin/e2e-analyzer.cjs ../my-app
+node bin/e2e-audit.cjs ../my-app
 ```
 
 The command reads the source and does not run your tests or configuration. It
@@ -161,7 +160,7 @@ source.
 To make a CI job fail when there are findings, set a threshold.
 
 ```sh
-node bin/e2e-analyzer.cjs ../my-app --no-report --fail-on error
+node bin/e2e-audit.cjs ../my-app --no-report --fail-on error
 ```
 
 If your project already has findings, see
@@ -240,7 +239,7 @@ npx playwright test --reporter=json > results.json
 ```
 
 ```sh
-node bin/e2e-analyzer.cjs ../my-app --input ../my-app/results.json
+node bin/e2e-audit.cjs ../my-app --input ../my-app/results.json
 ```
 
 The output then also contains the outcome of the recorded run, groups of
@@ -277,7 +276,7 @@ the JSON report of each run under a different name in one directory, for example
 with the date or the number of the CI job in the name.
 
 ```sh
-node bin/e2e-analyzer.cjs ../my-app --input ../my-app/results.json --history ../my-app/history
+node bin/e2e-audit.cjs ../my-app --input ../my-app/results.json --history ../my-app/history
 ```
 
 The output shows these lists.
@@ -312,10 +311,10 @@ longer need them. The comparison does not change the exit code.
 ## Save the result
 
 ```sh
-node bin/e2e-analyzer.cjs ../my-app --out ../my-app/diagnosis
+node bin/e2e-audit.cjs ../my-app --out ../my-app/diagnosis
 ```
 
-The command writes `e2e-analyzer.html` for reading and `e2e-analyzer.json` for
+The command writes `e2e-audit.html` for reading and `e2e-audit.json` for
 other programs. It replaces existing files with the same names. The path must
 not contain a symbolic link.
 
@@ -327,13 +326,13 @@ threshold then applies only to findings that are not in the file.
 Create the file and commit it to your project.
 
 ```sh
-node bin/e2e-analyzer.cjs ../my-app --no-report --baseline ../my-app/e2e-baseline.json --update-baseline
+node bin/e2e-audit.cjs ../my-app --no-report --baseline ../my-app/e2e-baseline.json --update-baseline
 ```
 
 Use the same file in the CI job.
 
 ```sh
-node bin/e2e-analyzer.cjs ../my-app --no-report --baseline ../my-app/e2e-baseline.json --fail-on warning
+node bin/e2e-audit.cjs ../my-app --no-report --baseline ../my-app/e2e-baseline.json --fail-on warning
 ```
 
 The baseline contains the number of findings for each file and rule, and the
@@ -362,8 +361,8 @@ the current commit with the branch `main`.
 ```sh
 cd ../my-app
 git diff --relative --no-ext-diff --src-prefix=a/ --dst-prefix=b/ -U0 main...HEAD > ../changes.diff
-cd ../e2e-analyzer
-node bin/e2e-analyzer.cjs ../my-app --no-report --diff ../changes.diff
+cd ../e2e-audit
+node bin/e2e-audit.cjs ../my-app --no-report --diff ../changes.diff
 ```
 
 - The scanned files must be in the same state as the new side of the diff. The
@@ -386,7 +385,7 @@ for one step. The complete list is in the ordinary output.
 ## Get test layer suggestions
 
 ```sh
-node bin/e2e-analyzer.cjs ../my-app --layers preview
+node bin/e2e-audit.cjs ../my-app --layers preview
 ```
 
 The command suggests whether each assertion belongs in a unit, integration, or
@@ -409,8 +408,8 @@ Run both commands in your project. The reporter and `cli.cjs analyze` do not
 need `npm ci` in the clone.
 
 ```sh
-npx playwright test --reporter=list,../e2e-analyzer/lib/reporter.cjs
-node ../e2e-analyzer/cli.cjs analyze --input analyzer-report.json --out analyzer-result
+npx playwright test --reporter=list,../e2e-audit/lib/reporter.cjs
+node ../e2e-audit/cli.cjs analyze --input analyzer-report.json --out analyzer-result
 ```
 
 Open `analyzer-result/index.html`. The existing `index.html` and `summary.json`
@@ -477,9 +476,9 @@ After you add or change an end-to-end test, run these commands in this order
 before you report that the work is complete.
 
 1. Run the tests and record the result.
-   `npx playwright test --reporter=list,../e2e-analyzer/lib/reporter.cjs`
+   `npx playwright test --reporter=list,../e2e-audit/lib/reporter.cjs`
 2. Check the test source and the recorded result.
-   `node ../e2e-analyzer/bin/e2e-analyzer.cjs . --input analyzer-report.json --fail-on warning`
+   `node ../e2e-audit/bin/e2e-audit.cjs . --input analyzer-report.json --fail-on warning`
 
 - The work is complete only when both commands end with exit code 0.
 - When the second command ends with exit code 1, correct the cause of each
@@ -541,9 +540,28 @@ Do not commit or share these files until you have checked them.
 - Matching names or positions do not prove that a prepared state can be reused
   safely. Check that the inputs and the state are independent.
 
-## Update to version 0.1.2
+## Update to version 0.2.0
 
-Version 0.1.2 also examines the local files that your tests import, and it
+Version 0.2.0 renames E2E Analyzer to E2E Audit. The previous names are not
+accepted as alternatives. Change them in your scripts, CI jobs, and agent
+instructions.
+
+| Previous name | New name |
+|---|---|
+| `id774/e2e-analyzer` | `id774/e2e-audit` |
+| `bin/e2e-analyzer.cjs` | `bin/e2e-audit.cjs` |
+| `e2e-analyzer` (package and command) | `e2e-audit` (package and command) |
+| `e2e-analyzer.html` | `e2e-audit.html` |
+| `e2e-analyzer.json` | `e2e-audit.json` |
+| `E2E_ANALYZER_REPORT` | `E2E_AUDIT_REPORT` |
+| `E2E Analyzer` (messages, reports, and annotations) | `E2E Audit` |
+
+The reporter ignores `E2E_ANALYZER_REPORT` without a message. The command does
+not delete report files that an earlier version wrote under the previous names.
+You can continue to use existing baseline files and recorded reports, because
+the command does not check a product name in them.
+
+Version 0.2.0 also examines the local files that your tests import, and it
 recognizes tests that use a custom test function or another name for one. It
 also warns about test directories and path settings that it cannot read. A CI
 job that uses `--fail-on` can therefore fail because of findings and scope
@@ -560,12 +578,12 @@ that repeats it now ends with exit code 2, or with exit code 1 for
 `cli.cjs analyze`. To analyze a run that was split into several reports, combine
 them with the `merge-reports` command of Playwright.
 
-Version 0.1.2 reads `playwright-ct.config` files, so the results of a project
+Version 0.2.0 reads `playwright-ct.config` files, so the results of a project
 with component tests can change. The `symptom` of a failure now names every
 documented assertion of Playwright. Earlier versions showed many of them as
 `Timeout` or `Failure`.
 
-Version 0.1.2 leaves out a `testDir` when it is certain that no project uses it.
+Version 0.2.0 leaves out a `testDir` when it is certain that no project uses it.
 A project with such a directory can show fewer test files and findings than
 before. The conditions are described in
 [Configuration files](DETAILED_DESIGN.md#configuration-files).

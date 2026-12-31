@@ -7,8 +7,8 @@ run, and how to record a version. The rules for changes are defined in
 ## Prepare the environment
 
 ```sh
-git clone https://github.com/id774/e2e-analyzer.git
-cd e2e-analyzer
+git clone https://github.com/id774/e2e-audit.git
+cd e2e-audit
 npm ci
 npx playwright install chromium
 ```
@@ -28,7 +28,7 @@ without a build step.
 
 - Run `npm run check` for every change to the source.
 - Run `npm run check:package` when you change `package.json` or a module that
-  the `e2e-analyzer` command loads.
+  the `e2e-audit` command loads.
 - Run `npm run e2e` and `npm run verify:faults` when you change the sample
   shop, the cases, the checkout tests, or the measurement code.
 - Run the acceptance check below when you change verdicts, statistics, or the
@@ -88,8 +88,7 @@ Each job writes a summary. A manual run also uploads `index.html` and
 - Change the version in `package.json`, both version fields for this package in
   `package-lock.json`, and [VERSIONS](VERSIONS) in the same commit.
 - Follow the guidelines at the end of [VERSIONS](VERSIONS).
-- Do not run `npm publish` from this repository. The npm package is published
-  from `ma-eguchi/e2e-analyzer`.
+- Do not run `npm publish` from this repository.
 
 The rules for versions and releases are in
 [Section 2.13 of the policy](POLICY.md#213-versioning-and-release-state).

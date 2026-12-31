@@ -12,7 +12,7 @@
 //
 // Author: Masahiro Eguchi
 // Author: id774 (More info: https://id774.net)
-// Source Code: https://github.com/id774/e2e-analyzer
+// Source Code: https://github.com/id774/e2e-audit
 // License: The MIT License.
 // Contact: idnanashi@gmail.com
 //
@@ -30,7 +30,7 @@ const path = require('node:path');
 const { inspectSource } = require('../lib/inspect-source.cjs');
 const { describe, terminal, html } = require('../lib/scan-report.cjs');
 
-const cli = path.resolve(__dirname, '../bin/e2e-analyzer.cjs');
+const cli = path.resolve(__dirname, '../bin/e2e-audit.cjs');
 const review = source => inspectSource(source, 'playwright.config.ts', { config: true }).settings;
 const imports = "import { defineConfig, devices } from '@playwright/test'; const other = load();";
 // The two settings that every configuration should have are present unless a case leaves them out.

@@ -11,8 +11,8 @@ Linux.
 ## 1. Clone the repository
 
 ```sh
-git clone https://github.com/id774/e2e-analyzer.git
-cd e2e-analyzer
+git clone https://github.com/id774/e2e-audit.git
+cd e2e-audit
 ```
 
 Run all later commands in this directory.
@@ -29,7 +29,7 @@ without an error.
 ## 3. Scan the repository
 
 ```sh
-node bin/e2e-analyzer.cjs --no-report
+node bin/e2e-audit.cjs --no-report
 ```
 
 The command reads the sample tests without running them. It reports two

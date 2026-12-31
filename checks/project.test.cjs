@@ -12,7 +12,7 @@
 //
 // Author: Masahiro Eguchi
 // Author: id774 (More info: https://id774.net)
-// Source Code: https://github.com/id774/e2e-analyzer
+// Source Code: https://github.com/id774/e2e-audit
 // License: The MIT License.
 // Contact: idnanashi@gmail.com
 //
@@ -161,7 +161,7 @@ test('a missing parser ends every command with exit code 2 and one instruction',
     assert.equal(result.status, 2);
     assert.equal(result.stdout, '');
     assert.equal(result.stderr,
-      'E2E Analyzer: @babel/parser is not installed. Run npm ci --omit=dev in the directory of E2E Analyzer.\n');
+      'E2E Audit: @babel/parser is not installed. Run npm ci --omit=dev in the directory of E2E Audit.\n');
   }
   // Any other missing module is a defect and keeps its own error.
   fs.rmSync(file('lib/project.cjs'));
