@@ -1,9 +1,9 @@
 # E2E Audit
 
-E2E Audit is a local diagnostic tool for Playwright end-to-end tests. It
-reads test source and recorded results, points at the places that make a suite
-slow or fragile, and shows the failure to look at first, together with the
-evidence for each finding.
+E2E Audit checks whether the results of your Playwright end-to-end tests can be
+trusted. It reads test source and recorded results without running the tests. It
+points at tests that can pass without verifying anything and at code that makes a
+result unstable, together with the evidence for each finding.
 
 ## Contents
 
@@ -25,9 +25,10 @@ There are two ways to diagnose a suite.
 
 - The **`e2e-audit` command** reads test source and, when one is available, a
   Playwright JSON report. It does not run the tests.
-- The **timing analysis** measures hooks and individual operations. You run your
-  tests with the reporter in [`lib/reporter.cjs`](lib/reporter.cjs) and pass the
-  recorded file to `cli.cjs analyze`.
+- The **timing analysis** supports the command. It measures hooks and individual
+  operations. You run your tests with the reporter in
+  [`lib/reporter.cjs`](lib/reporter.cjs) and pass the recorded file to
+  `cli.cjs analyze`.
 
 The npm package contains only the `e2e-audit` command. The reporter and
 `cli.cjs analyze` are used from a clone of this repository, and they do not need
@@ -47,18 +48,25 @@ developed independently. It is not published on npm.
 The source scan reports the file and line of each of these patterns. It reads
 the test files and the local files that they import, such as page objects.
 
+These patterns can let a run pass although something was not verified.
+
+| Rule | What it finds |
+|---|---|
+| `missing-await` | An assertion, an operation, or a `test.step` that is not awaited |
+| `swallowed-assertion` | An assertion whose failure an error handler ignores |
+| `no-assertion` | A test that operates a page without verifying a result |
+| `forced-action` | An action that uses `force: true` |
+| `focused-test` | A test or suite marked with `.only` |
+| `skipped-test` | A test or suite that is declared as skipped |
+
+These patterns can make a result depend on timing or on other tests.
+
 | Rule | What it finds |
 |---|---|
 | `fixed-wait` | A call to `waitForTimeout` |
-| `focused-test` | A test or suite marked with `.only` |
-| `missing-await` | An assertion, an operation, or a `test.step` that is not awaited |
-| `forced-action` | An action that uses `force: true` |
 | `network-idle` | A wait for `networkidle` |
-| `swallowed-assertion` | An assertion whose failure an error handler ignores |
 | `one-shot-check` | An assertion on a value that is read from the page only once |
 | `serial-suite` | A suite that is set to run serially |
-| `skipped-test` | A test or suite that is declared as skipped |
-| `no-assertion` | A test that operates a page without verifying a result |
 
 The command also reviews the `retries`, `workers`, `timeout`, `forbidOnly`, and
 `trace` settings of the Playwright configuration without running it.
@@ -207,6 +215,11 @@ verification.
 
 ## Limitations
 
+- A scan without findings does not prove that the tests verify the right
+  behavior.
+- `no-assertion` is a note, because the scan cannot always see how a test
+  verifies its result. It does not change the exit code, even with
+  `--fail-on warning`.
 - Static findings show locations in the source, not how many times the code
   runs or how much time a change would save.
 - Settings that are built dynamically, tests that a function in another file
