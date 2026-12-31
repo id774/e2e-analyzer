@@ -41,7 +41,7 @@ time fixed waits and repeated steps take in a fictional shop, and it verifies
 that a faster setup still detects injected faults.
 
 E2E Audit is derived from version 0.1.0 of `ma-eguchi/e2e-analyzer` and is
-developed independently. It is not published on npm.
+developed independently.
 
 ## Features
 
@@ -108,8 +108,19 @@ effects to check before you make it.
 
 ## Installation
 
-To use the version in this repository, clone it and install the parser that the
-command needs.
+Install the command from npm in the project that you want to inspect.
+
+```sh
+npm install --save-dev e2e-audit
+npx --no -- e2e-audit .
+```
+
+The option `--no` prevents npm from downloading the package when it is not
+installed in the project.
+
+The timing analysis and the benchmark are not part of the npm package. To use
+them, or to run the command without installing it in a project, clone this
+repository and install the parser that the command needs.
 
 ```sh
 git clone https://github.com/id774/e2e-audit.git
@@ -118,19 +129,18 @@ npm ci --omit=dev
 ```
 
 The [user guide](doc/USER_GUIDE.md#prepare-the-command) also explains how to
-install this version in a project, use it on an offline computer, and run it in
-GitHub Actions. The bundled benchmark and the browser tests need all
+install a local package file, use the command on an offline computer, and run it
+in GitHub Actions. The bundled benchmark and the browser tests need all
 dependencies, which `npm ci` installs without the option.
-
-Do not run `npx e2e-audit` in a project where E2E Audit is not installed. In
-that case, npm could download an unrelated package with the same name.
 
 ## Usage
 
 ### Scan a project
 
-Run the command from the clone and pass the directory of the project that you
-want to inspect.
+These examples run the command from the clone and pass the directory of the
+project that you want to inspect. When the command is installed from npm, run
+`npx --no -- e2e-audit` in your project instead of `node bin/e2e-audit.cjs`, and
+use paths that are relative to your project.
 
 ```sh
 node bin/e2e-audit.cjs ../my-app

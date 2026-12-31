@@ -527,7 +527,7 @@ purpose. The benchmark measures the cost of fixed waits and repeated steps and
 verifies that a faster setup still detects injected faults.
 
 E2E Audit is derived from version 0.1.0 of `ma-eguchi/e2e-analyzer` and is
-developed independently. It is not published on npm.
+developed independently.
 
 The authoritative responsibilities are separated as follows:
 
