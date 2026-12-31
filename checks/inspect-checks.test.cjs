@@ -17,6 +17,8 @@
 // Contact: idnanashi@gmail.com
 //
 // Version History:
+// v1.1 2026-12-31
+//      Cover error handlers that return a fixed value or nothing.
 // v1.0 2026-12-29
 //      Initial release.
 
@@ -94,7 +96,17 @@ test('T05 reports an assertion whose failure is ignored', () => {
   for (const code of [`try { ${check}; } catch {}`, `try { ${check}; } catch (err) { console.log(err); console.warn('b'); }`,
     `try { if (a) { ${check}; } } catch { /* The text is optional. */ }`, 'try { expect(1).toBe(2); } catch {}',
     `try { try { ${check}; } finally { a(); } } catch {}`, `${check}.catch(() => {});`, `${check}.catch(err => console.log(err));`,
-    `try { ${check}.catch(() => {}); } catch {}`]) assert.deepEqual(found(body(code)), ['swallowed-assertion'], code);
+    `try { ${check}.catch(() => {}); } catch {}`, `${check}.catch(() => null);`, `${check}.catch(() => undefined);`,
+    `${check}.catch(() => false);`, `${check}.catch(() => { return; });`, `${check}.catch(err => { console.log(err); return 'a'; });`,
+    `void ${check.slice(6)}.catch(() => 0);`, `const result = ${check}.catch(() => undefined);`,
+    `try { ${check}; } catch { return; }`, `try { ${check}; } catch (err) { console.log(err); return undefined; }`,
+    `try { ${check}; } catch { return void 0; }`]) assert.deepEqual(found(body(code)), ['swallowed-assertion'], code);
+  // A handler can return nothing or a fixed value in several ways.
+  for (const value of ['void 0', 'console.log(1)', 'void console.log(1)', '-1', '1n', 'NaN', '-Infinity', '!0', '`a`', '/a/',
+    '[]', "[null, 'a']", '({})', "({ a: false, 'b': [1] })", '(null as any)']) for (const handler of [`() => ${value}`, `() => { return ${value}; }`])
+    assert.deepEqual(found(body(`${check}.catch(${handler});`)), ['swallowed-assertion'], handler);
+  for (const value of ['void 0', 'console.log(1)', 'void console.log(1)'])
+    assert.deepEqual(found(body(`const result = ${check}.catch(() => ${value});`)), ['swallowed-assertion'], value);
   assert.deepEqual(inspect(body(`try {\n  ${check};\n} catch {}`)), [{ rule: 'swallowed-assertion', line: 4, column: 9 }]);
 });
 
@@ -104,7 +116,14 @@ test('T06 accepts an error handler that uses the failure', () => {
     `try { ${check}; } catch { expect(1).toBe(2); }`, `try { ${check.replace('expect', 'expect.soft')}; } catch {}`,
     `try { run(async () => { ${check}; }); } catch {}`, `try { ${check}; } finally { a(); }`, `try { a(); } catch { ${check}; }`,
     `try { a(); } catch {} finally { ${check}; }`, `try { try { ${check}; } catch (err) { throw err; } } catch {}`,
-    `${check}.catch(err => { failed = err; });`, `${check}.catch(handle);`]) assert.deepEqual(only('swallowed-assertion', body(code)), [], code);
+    `${check}.catch(err => { failed = err; });`, `${check}.catch(handle);`, `const failed = ${check}.catch(() => true);`,
+    `if (${check}.catch(() => 'a')) a();`, `return ${check}.catch(() => false);`, `${check}.catch(() => a());`,
+    `const shown = ${check}.then(() => true).catch(() => false);`, `try { ${check}; } catch { return false; }`,
+    `try { ${check}; return true; } catch { return; }`,
+    `const failed = ${check}.catch(() => -1);`, `${check}.catch(err => err);`, `${check}.catch(err => [err]);`, `${check}.catch(err => ({ err }));`,
+    `${check}.catch(err => void handle(err));`, `${check}.catch(err => \`${'$'}{err}\`);`, `${check}.catch(() => failed);`,
+    `${check}.catch(() => ({ ...a }));`])
+    assert.deepEqual(only('swallowed-assertion', body(code)), [], code);
 });
 
 test('T07 reports a value that is read only once', () => {

@@ -307,13 +307,31 @@ or is the result of an arrow function without a block is not reported.
 
 ### Ignored failures
 
-A finding is reported for each assertion in one of these places. The handler
-ignores a failure when its block is empty or contains only calls of `console`
-methods.
+An error handler does not use a failure when its block is empty or contains only
+calls of `console` methods. The block can end with a `return`, and an arrow
+function without a block is treated as a single `return`. The handler then has
+one of these results.
 
-- Directly in the block of a `try` statement whose `catch` block ignores the
-  failure. An assertion in a nested function is not included.
-- Before `.catch(...)` with a function written there that ignores the failure.
+| Result | Returned expression |
+|---|---|
+| Nothing | No expression, `undefined`, a call of a `console` method, or `void` before such a call or before a fixed value |
+| Fixed value | A literal such as `null`, `false`, `1`, or `'a'`, a template string without an expression, `NaN`, `Infinity`, a unary operator such as `-` before a fixed value, or an array or object that contains only fixed values |
+
+A handler that returns any other expression is not examined further, because it
+can use the failure. A finding is reported for each assertion in one of these
+places.
+
+- Directly in the block of a `try` statement whose `catch` block does not use
+  the failure and returns nothing. An assertion in a nested function is not
+  included. When the `catch` block contains a `return`, the assertion is
+  reported only if every other `return` of the function also returns nothing,
+  because another value can report a success.
+- Before `.catch(...)` with a function written there that does not use the
+  failure and returns nothing.
+- Before `.catch(...)` with a function written there that does not use the
+  failure and returns a fixed value, when the call is a whole statement, with or
+  without `await` or `void`. Otherwise the code can use the result, for example
+  in a variable or a condition, and the value then shows the failure.
 
 `expect.soft` is not reported, because Playwright records its failure.
 
@@ -501,7 +519,8 @@ that contains `?`, `#`, or a control character becomes `unknown`.
 A project name is kept when it consists of up to 100 letters, digits, spaces,
 and the characters `_`, `(`, `)`, `.`, and `-`. A name that contains a word
 such as `token` or `password`, or a sequence of 36 or more identifier
-characters, becomes `unknown`.
+characters, becomes `unknown`. A test without a project name also has the project
+`unknown`, for example when the configuration does not set `projects`.
 
 ## Findings in recorded tests
 
