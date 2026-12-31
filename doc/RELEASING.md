@@ -13,15 +13,15 @@ The governing principles are:
 - Publish only an explicitly approved release.
 
 Run the commands in the root directory of a clone, unless a step changes the
-directory. Sections 5 to 11 share shell variables, so run them in the same shell
-session.
+directory. Some steps use shell variables that earlier steps set, so run all
+commands in the same shell session.
 
 ## 1. Prerequisites
 
 The releaser needs:
 
 - Node.js 22 or newer, and npm.
-- Write access to the source repository and permission to push tags.
+- Write access to the source repository.
 - An npm account with two-factor authentication (2FA) enabled.
 - Permission to publish `e2e-audit` on npm. For the first release, no package
   with this name may exist, and the account that publishes it becomes its owner.
@@ -75,17 +75,19 @@ A release updates these sources together in one commit:
 - The top heading in `doc/VERSIONS`.
 
 Finalize the unreleased entry in `doc/VERSIONS` as a release summary, not a
-development diary. Replace `(Release Date: TBD)` with the date of publication in
-the form `(YYYY-MM-DD)`, and adjust the underline to the length of the heading.
-Do not add a bullet merely for finalizing the date. If publication moves to
-another day, correct the date before publishing.
+development diary. Replace `(Release Date: TBD)` with the release date in the
+form `(YYYY-MM-DD)`, and adjust the underline to the length of the heading. Do
+not add a bullet merely for finalizing the date.
 
-Review the statements about npm in `README.md`, `doc/USER_GUIDE.md`, and
-`doc/POLICY.md` in the same commit. They must be correct after publication.
+The release date belongs to the repository version. The package can be published
+on a later day without changing the date or the version.
+
+Before you publish the package, review the statements about npm in `README.md`,
+`doc/USER_GUIDE.md`, and `doc/POLICY.md`. They must be correct after publication.
 `README.md` is part of the package, so its text cannot be corrected in a version
 that is already published.
 
-Propose the commit to `master` in a pull request. The workflow in
+Propose each change to `master` in a pull request. The workflow in
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) must succeed for it
 before the maintainer merges it.
 
@@ -122,7 +124,7 @@ npm run check:package
 ```
 
 These checks are mandatory. The `prepublishOnly` script does not run them when
-the package file is passed to `npm publish`, as described in Section 10.
+the package file is passed to `npm publish`, as described in "Publish to npm".
 
 ## 5. Build the package
 
@@ -200,20 +202,7 @@ The first `npx` command must print the version being released. The second one
 must report one `fixed-wait` warning in `e2e/cart.spec.ts` and end with exit
 code 0.
 
-## 9. Create the release tag
-
-Create an annotated tag on the commit from which the package was built. Prefix
-the version with `v`:
-
-```sh
-git tag -a "v$version" -m "Release $version"
-```
-
-Do not push the tag yet. If npm rejects the package, the correction needs a new
-commit, and a local tag can still be deleted without changing a published
-record.
-
-## 10. Publish to npm
+## 9. Publish to npm
 
 Reconfirm the approval, the package name, the version, and the account
 immediately before this step. A dry run shows what npm would publish:
@@ -236,7 +225,7 @@ so that npm does not build another one.
 A published version is immutable. npm does not accept a second publication of
 the same name and version, even after the version is unpublished.
 
-## 11. Verify publication
+## 10. Verify publication
 
 Open <https://www.npmjs.com/package/e2e-audit> and confirm that the new version
 and its README are shown. Then compare the published package with the inspected
@@ -260,19 +249,13 @@ echo '{ "private": true }' > "$verify_dir/package.json"
 )
 ```
 
-The command must print the released version. Push the tag, and remove the
-temporary directories:
+The command must print the released version. Remove the temporary directories:
 
 ```sh
-git push origin "v$version"
 rm -rf "$build_dir" "$test_dir" "$verify_dir"
 ```
 
-Do not move or delete a release tag after it is pushed. A GitHub Release is not
-part of this procedure. If the maintainer asks for one, create it from the same
-tag and use the entry in `doc/VERSIONS` as its notes.
-
-## 12. Publication failures and corrections
+## 11. Publication failures and corrections
 
 Stop on an error and diagnose it. Do not bypass the security controls of npm.
 
@@ -283,15 +266,14 @@ Stop on an error and diagnose it. Do not bypass the security controls of npm.
 - **Permission failure:** Have an existing owner grant access to the intended
   account. Do not publish under another name.
 - **Rejected name:** npm can reject a new name that is too similar to an
-  existing one. Delete the local tag and stop. Another name changes the package,
-  the documents, and possibly the command, so the maintainer decides how to
-  proceed.
+  existing one. Another name changes the package, the documents, and possibly the
+  command, so stop and let the maintainer decide how to proceed.
 - **Version already exists:** Do not try to overwrite it. Find out whether it
   was already published correctly. If it was not, publish a correction under a
   new version.
-- **Error found before publication:** Delete the local tag, correct the source
-  in a new pull request, and repeat every step from Section 4. The version stays
-  the same, because it was not published.
+- **Error found before publication:** Correct the source in a new pull request,
+  and repeat every step from "Run release checks". The version stays the same,
+  because it was not published.
 - **Error found after publication:** Correct the source, and publish a new
   version. The policy allows only one version for each calendar date, so publish
   it on a later date.
@@ -312,7 +294,7 @@ were already downloaded remain. Revoke an exposed secret immediately, whether or
 not the version is removed.
 
 Publication state and Git history are separate. Never rewrite a published
-commit, force-push `master`, or move a release tag to simulate a rollback.
+commit or force-push `master` to simulate a rollback.
 
 Automatic publication, including trusted publishing from GitHub Actions, is a
 separate change that needs its own review.
@@ -339,7 +321,5 @@ behavior can change independently of this repository:
 - [ ] `npm run check` and `npm run check:package` pass on the merged commit.
 - [ ] The contents and metadata of the package file have been inspected.
 - [ ] The isolated local installation works.
-- [ ] The release tag identifies the commit from which the package was built.
 - [ ] Publication has explicit approval, and `npm publish` succeeds.
 - [ ] The published package matches the inspected file and can be installed.
-- [ ] The release tag has been pushed.
