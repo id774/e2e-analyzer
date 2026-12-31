@@ -409,11 +409,11 @@ need `npm ci` in the clone.
 
 ```sh
 npx playwright test --reporter=list,../e2e-audit/lib/reporter.cjs
-node ../e2e-audit/cli.cjs analyze --input analyzer-report.json --out analyzer-result
+node ../e2e-audit/cli.cjs analyze --input e2e-audit-report.json --out e2e-audit-result
 ```
 
-Open `analyzer-result/index.html`. The existing `index.html` and `summary.json`
-in the output directory are replaced. The
+Open `e2e-audit-result/index.html`. The existing `index.html` and
+`summary.json` in the output directory are replaced. The
 [reporter section](CONFIGURATION.md#reporter) explains how to change the path
 of the recorded file.
 
@@ -478,7 +478,7 @@ before you report that the work is complete.
 1. Run the tests and record the result.
    `npx playwright test --reporter=list,../e2e-audit/lib/reporter.cjs`
 2. Check the test source and the recorded result.
-   `node ../e2e-audit/bin/e2e-audit.cjs . --input analyzer-report.json --fail-on warning`
+   `node ../e2e-audit/bin/e2e-audit.cjs . --input e2e-audit-report.json --fail-on warning`
 
 - The work is complete only when both commands end with exit code 0.
 - When the second command ends with exit code 1, correct the cause of each
@@ -507,7 +507,7 @@ add `--baseline e2e-baseline.json` to the second command in the instructions.
   change of the baseline file.
 - The command does not know the specification of your application. It cannot
   tell whether a test verifies the right result, so review the tests yourself.
-- The agent can read `analyzer-report.json`, which can contain values that a
+- The agent can read `e2e-audit-report.json`, which can contain values that a
   test passes to `fill`. Use test data without real credentials, add the file to
   the `.gitignore` of your project, and see
   [Review the files before sharing](#review-the-files-before-sharing).
@@ -516,7 +516,7 @@ add `--baseline e2e-baseline.json` to the second command in the instructions.
 
 - The output contains file paths and project names. A baseline file contains
   file paths too.
-- `analyzer-report.json` keeps step names without changes. They can include
+- `e2e-audit-report.json` keeps step names without changes. They can include
   values that a test passes to `fill`.
 - The timing report contains test titles, step names, and the first line of the
   first failure message.
@@ -535,7 +535,7 @@ Do not commit or share these files until you have checked them.
   [DETAILED_DESIGN.md](DETAILED_DESIGN.md#path-aliases-and-packages). An alias
   that is defined elsewhere and looks like a package name, such as
   `pages/login`, does not produce a scope warning.
-- The analyzer does not judge whether a changed test still detects defects.
+- E2E Audit does not judge whether a changed test still detects defects.
   Check this yourself, for example by introducing a defect on purpose.
 - Matching names or positions do not prove that a prepared state can be reused
   safely. Check that the inputs and the state are independent.
@@ -554,12 +554,17 @@ instructions.
 | `e2e-analyzer.html` | `e2e-audit.html` |
 | `e2e-analyzer.json` | `e2e-audit.json` |
 | `E2E_ANALYZER_REPORT` | `E2E_AUDIT_REPORT` |
+| `analyzer-report.json` (default output of the reporter) | `e2e-audit-report.json` |
 | `E2E Analyzer` (messages, reports, and annotations) | `E2E Audit` |
 
 The reporter ignores `E2E_ANALYZER_REPORT` without a message. The command does
 not delete report files that an earlier version wrote under the previous names.
 You can continue to use existing baseline files and recorded reports, because
 the command does not check a product name in them.
+
+If the `.gitignore` of your project lists `analyzer-report.json`, add
+`e2e-audit-report.json` to it. The recorded file can contain values that a test
+passes to `fill`.
 
 Version 0.2.0 also examines the local files that your tests import, and it
 recognizes tests that use a custom test function or another name for one. It

@@ -170,11 +170,11 @@ assumes that the clone is next to it.
 
 ```sh
 npx playwright test --reporter=list,../e2e-audit/lib/reporter.cjs
-node ../e2e-audit/cli.cjs analyze --input analyzer-report.json --out analyzer-result
+node ../e2e-audit/cli.cjs analyze --input e2e-audit-report.json --out e2e-audit-result
 ```
 
-Open `analyzer-result/index.html` in a browser. The same data is in
-`analyzer-result/summary.json`.
+Open `e2e-audit-result/index.html` in a browser. The same data is in
+`e2e-audit-result/summary.json`.
 
 ### Use with an AI agent
 
@@ -221,7 +221,7 @@ verification.
 - The output contains file paths and project names. A file recorded by the
   reporter also keeps step names, which can include the values passed to `fill`.
   Review these files before you share or commit them.
-- The analyzer does not judge whether a changed suite still detects defects.
+- E2E Audit does not judge whether a changed suite still detects defects.
 - The benchmark is a local experiment with a small sample. Its results cannot be
   converted into the speed or cost of a real service.
 - Benchmark results recorded with version 0.1.0 or earlier cannot be compared or
@@ -234,7 +234,7 @@ npm run check
 npm run check:package
 ```
 
-These commands test the analyzer and the contents of the npm package without a
+These commands test E2E Audit and the contents of the npm package without a
 browser. With all dependencies and Chromium installed, `npm run e2e` runs the
 sample checkout tests and `npm run verify:faults` verifies that every method
 detects the injected faults. The [development guide](doc/DEVELOPMENT.md)
@@ -249,7 +249,7 @@ cli.cjs               Command line for timing analysis and benchmarks
 app/                  Local sample shop
 cases.cjs             Expected results of the sample cases
 tests/                Playwright tests of the sample shop
-checks/               Tests and checks of the analyzer itself
+checks/               Tests and checks of E2E Audit itself
 doc/                  Specifications, guides, policy, license, and history
 .github/workflows/    Continuous integration
 playwright.config.cjs Playwright configuration of the bundled sample

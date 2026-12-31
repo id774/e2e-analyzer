@@ -68,7 +68,7 @@ npx playwright install --with-deps chromium
 npm run check
 ```
 
-These tests check the analyzer itself and do not need a browser. The summary at
+These tests check E2E Audit itself and do not need a browser. The summary at
 the end shows `fail 0`.
 
 ## 6. Run the demo

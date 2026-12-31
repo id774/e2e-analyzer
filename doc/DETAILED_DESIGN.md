@@ -856,7 +856,7 @@ data with `--json`.
 | Field | Content |
 |---|---|
 | `schemaVersion` | Version of the format, currently 1 |
-| `version` | Version of the analyzer |
+| `version` | Version of E2E Audit |
 | `configs` | Configuration files that were found |
 | `files`, `declarations` | Number of test files and test declarations |
 | `importedFiles` | Number of local files that were examined because tests import them |

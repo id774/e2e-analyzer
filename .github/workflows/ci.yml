@@ -1,4 +1,4 @@
-# analyzer.yml: Continuous integration workflow.
+# ci.yml: Continuous integration workflow.
 #
 # Description:
 # Checks pull requests and runs the benchmark and fault verification on

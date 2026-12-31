@@ -548,7 +548,7 @@ the document that owns the subject before changing behavior.
 ### 2.2 Scope and Boundaries
 
 The source scan does not execute the tests, configuration files, or modules of
-the project it inspects. The analyzer does not edit, skip, or reorder the tests
+the project it inspects. E2E Audit does not edit, skip, or reorder the tests
 of that project.
 
 Findings and layer suggestions are advice. They do not claim that a change is
@@ -566,7 +566,7 @@ speed or cost of a real service or of a whole CI job.
 - `app/` owns the local sample shop.
 - `cases.cjs` owns the expected results of the sample cases.
 - `tests/` owns the Playwright tests of the sample shop.
-- `checks/` owns the tests and checks of the analyzer itself.
+- `checks/` owns the tests and checks of E2E Audit itself.
 - `doc/` owns the specifications, guides, policy, license record, and version
   history.
 - `.github/workflows/` owns continuous integration.
@@ -639,7 +639,7 @@ A change to verdicts, statistics, or output fields is a behavior change. Update
 
 ### 2.6 Data Handling and External Services
 
-The analyzer works locally. The only request to an external service is made by
+E2E Audit works locally. The only request to an external service is made by
 `--layers openai`, which sends matcher names and signal labels to the OpenAI
 Decisions API. Do not add source text, test titles, selectors, expected values,
 paths, or URLs to that request.
@@ -663,7 +663,7 @@ Do not run `npm publish` from this repository.
 
 ### 2.8 Tests and Validation
 
-- `npm run check` runs the tests of the analyzer without a browser.
+- `npm run check` runs the tests of E2E Audit without a browser.
 - `npm run check:package` checks the package contents and a local install.
 - `npm run e2e` runs the sample checkout tests in Chromium.
 - `npm run verify:faults` verifies that each method detects the injected faults.

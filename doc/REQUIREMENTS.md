@@ -155,11 +155,11 @@ same commands, output, and exit codes as a developer.
 
 - The source scan does not run the tests, configuration files, or modules of
   the inspected project.
-- The analyzer does not edit, skip, or reorder the tests of that project.
+- E2E Audit does not edit, skip, or reorder the tests of that project.
 
 ### Local operation
 
-- By default, the analyzer does not send anything to an external service.
+- By default, E2E Audit does not send anything to an external service.
 - `--layers openai` is the only function that contacts an external service.
 
 ### Safe output
