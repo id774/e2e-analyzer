@@ -9,18 +9,35 @@ In the examples, your project is in `my-app` next to the clone.
 
 ## Prepare the command
 
-This version is not published on npm. Use it from a clone of this repository.
-You need Git, Node.js 22 or newer, and npm.
+Install the command from npm, or use it from a clone of this repository. You
+need Node.js 22 or newer and npm. A clone also needs Git.
 
 | Situation | Procedure |
 |---|---|
-| Diagnose projects on your own computer | [Run from a clone](#run-from-a-clone) |
-| Fix the version in the `package.json` of a project | [Install from a local package file](#install-from-a-local-package-file) |
+| Use the command in a project | [Install from npm](#install-from-npm) |
+| Inspect several projects, or measure hooks and operations | [Run from a clone](#run-from-a-clone) |
+| Use a version that is not on npm | [Install from a local package file](#install-from-a-local-package-file) |
 | Use a computer that cannot reach the npm registry | [Copy to an offline computer](#copy-to-an-offline-computer) |
 | Check pull requests | [Run in GitHub Actions](#run-in-github-actions) |
 
-Do not run `npx e2e-audit` in a project where this version is not installed. In
-that case, npm could download an unrelated package with the same name.
+### Install from npm
+
+Run these commands in your project.
+
+```sh
+npm install --save-dev e2e-audit
+npx --no -- e2e-audit .
+```
+
+Commit `package.json` and `package-lock.json`, so that other developers and CI
+use the same version. The option `--no` prevents npm from downloading the package
+when it is not installed in the project.
+
+The other examples in this guide run the command from a clone. Replace
+`node bin/e2e-audit.cjs ../my-app` with `npx --no -- e2e-audit .`, and use paths
+that are relative to your project. The package contains only the `e2e-audit`
+command. To measure hooks and operations, use the reporter and `cli.cjs` from a
+clone.
 
 ### Run from a clone
 
@@ -104,15 +121,21 @@ node e2e-audit/bin/e2e-audit.cjs my-app
 
 ### Run in GitHub Actions
 
-Check out this repository in a directory whose name starts with a period. The
-scan skips such directories. In a directory with another name, the scan would
-also count the sample tests of this repository.
+When the command is installed from npm in your project, run it after `npm ci`.
+
+```yaml
+- run: npm ci
+- run: npx --no -- e2e-audit --no-report --fail-on error
+```
+
+To use a clone instead, check out this repository in a directory whose name
+starts with a period. The scan skips such directories. In a directory with
+another name, the scan would also count the sample tests of this repository.
 
 This does not work when your configuration sets `testDir` to the root directory
 of your project, because Playwright and the scan then read every directory
-except `node_modules`. In that case, install the command in your project as
-described in
-[Install from a local package file](#install-from-a-local-package-file).
+except `node_modules`. In that case, [install the command from
+npm](#install-from-npm).
 
 ```yaml
 - uses: actions/checkout@v5

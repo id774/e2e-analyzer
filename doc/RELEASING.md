@@ -82,12 +82,15 @@ not add a bullet merely for finalizing the date.
 The release date belongs to the repository version. The package can be published
 on a later day without changing the date or the version.
 
-Before you publish the package, review the statements about npm in `README.md`,
-`doc/USER_GUIDE.md`, and `doc/POLICY.md`. They must be correct after publication.
+Review the statements about npm in `README.md`, `doc/USER_GUIDE.md`, and
+`doc/POLICY.md` in the same commit. They must be correct after publication.
 `README.md` is part of the package, so its text cannot be corrected in a version
 that is already published.
 
-Propose each change to `master` in a pull request. The workflow in
+This commit completes the version. Publish the package from it, and put later
+changes in the next version, unless an error is found before publication.
+
+Propose the commit to `master` in a pull request. The workflow in
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) must succeed for it
 before the maintainer merges it.
 
