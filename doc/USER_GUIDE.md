@@ -573,9 +573,10 @@ job that uses `--fail-on` can therefore fail because of findings and scope
 warnings that earlier versions did not report. Correct them, or record them as
 described in [Fail only on new findings](#fail-only-on-new-findings).
 
-The new rules `missing-await`, `swallowed-assertion`, `one-shot-check`, and
-`no-assertion` can also make such a job fail. `missing-await` is an error, so it
-also reaches the threshold `--fail-on error`.
+The new rules `missing-await`, `swallowed-assertion`, and `one-shot-check` can
+also make such a job fail. `missing-await` is an error, so it also reaches the
+threshold `--fail-on error`. The new rule `no-assertion` is a note and does not
+change the exit code.
 
 `--input`, `--baseline`, `--history`, and `--diff` can each be given only once.
 Earlier versions used only the last `--input` option without a message. A script

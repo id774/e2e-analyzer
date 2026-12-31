@@ -519,11 +519,12 @@ this reusable General Policy.
 
 ### 2.1 Product Position and Sources of Truth
 
-`e2e-audit` is a local diagnostic tool for Playwright end-to-end test
-suites. It reads test source and recorded results, points at places that make a
-suite slow or fragile, and shows the failure to look at first. It also carries a
-small checkout benchmark that measures the cost of fixed waits and repeated
-steps and verifies that a faster setup still detects injected faults.
+`e2e-audit` is a local tool that checks whether the results of Playwright
+end-to-end tests can be trusted. It reads test source and recorded results, and
+points at tests that can pass without verifying anything and at code that makes a
+result unstable. The timing analysis and a small checkout benchmark support this
+purpose. The benchmark measures the cost of fixed waits and repeated steps and
+verifies that a faster setup still detects injected faults.
 
 E2E Audit is derived from version 0.1.0 of `ma-eguchi/e2e-analyzer` and is
 developed independently. It is not published on npm.

@@ -6,10 +6,17 @@ described in [BASIC_DESIGN.md](BASIC_DESIGN.md).
 
 ## Purpose
 
-E2E Audit helps developers find what makes a Playwright test suite slow or
-fragile and which failure to look at first. It gives a location or a
-measurement as evidence for each finding, so that a developer can check the
-finding before changing a test.
+E2E Audit helps developers decide whether the results of a Playwright test suite
+can be trusted. A test can pass without verifying anything, for example because
+an `await` is missing or because the failure of an assertion is ignored. A test
+can also pass or fail by chance, for example because it waits for a fixed time.
+
+E2E Audit finds these weaknesses without running the tests. It gives a location
+or a measurement as evidence for each finding, so that a developer can check the
+finding before changing a test. When tests fail, it also shows which failure to
+look at first.
+
+A scan without findings does not prove that the tests verify the right behavior.
 
 ## Intended users
 
@@ -18,6 +25,13 @@ developers who let an AI agent write or change these tests. The agent uses the
 same commands, output, and exit codes as a developer.
 
 ## Current scope
+
+A new function belongs to the scope only when it helps a developer decide whether
+the results of a test suite can be trusted. The timing analysis, the benchmark,
+and the fault verification support this purpose. They show the cost of fixed
+waits and repeated steps, and verify that a faster setup still detects faults.
+
+The current scope contains these functions.
 
 - Static diagnosis of Playwright test source and configuration files.
 - Review of settings in the Playwright configuration.
@@ -181,4 +195,5 @@ same commands, output, and exit codes as a developer.
 
 - Correcting or skipping tests automatically.
 - Judging whether a change is safe or whether a test can be removed.
+- Proving that the tests of a project verify the right behavior.
 - Measuring the speed or cost of a real service or of a whole CI job.
