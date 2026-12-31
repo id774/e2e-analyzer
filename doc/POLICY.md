@@ -538,6 +538,8 @@ The authoritative responsibilities are separated as follows:
   rules, verdicts, statistics, and output formats.
 - [`CONFIGURATION.md`](CONFIGURATION.md) defines command options, environment
   variables, and their defaults.
+- [`RELEASING.md`](RELEASING.md) defines the manual procedure for publishing the
+  npm package.
 - this `POLICY.md` defines implementation and maintenance rules.
 - the getting started, user, and development guides explain how to use and
   change the implementation. They do not override the documents above.
@@ -659,7 +661,9 @@ The `files` list in `package.json` defines the npm package. A module that the
 `e2e-audit` command loads must be listed there, and `npm run check:package`
 must pass.
 
-Do not run `npm publish` from this repository.
+Publishing the npm package is an explicit maintainer action, not a side effect
+of a build, a test, or a merge. Follow the manual procedure in
+[`RELEASING.md`](RELEASING.md).
 
 ### 2.8 Tests and Validation
 
@@ -711,6 +715,11 @@ Do not create more than one repository version for the same calendar date.
 
 Recording a version does not create or authorize a Git tag, a GitHub Release,
 or an npm release.
+
+Before a version is published, the pull request check for the release must
+succeed, and the built package must be inspected and installed locally. A
+published version is immutable. Release commits and tags are not rewritten to
+conceal a publication error.
 
 ### 2.14 Primary Branch and Change Integration
 
