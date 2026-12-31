@@ -1,8 +1,8 @@
 e2e-audit Repository Version History
 ====================================
 
-v0.2.0 (Release Date: TBD)
---------------------------
+v0.2.0 (2026-12-31)
+-------------------
 - Scan the local files that tests import, including path aliases and workspace
   packages, so that findings in page objects count toward the exit code.
 - Recognize tests that use a custom, packaged, or renamed test function, and
