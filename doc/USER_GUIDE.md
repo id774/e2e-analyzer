@@ -280,6 +280,12 @@ A flaky test gave the expected result only after a retry. The output shows the
 number of retries, the location, the project, and the symptom of the last
 attempt without the expected result.
 
+The project is shown as `unknown` when the report contains no name for it, for
+example because your configuration does not set `projects`. It is also shown as
+`unknown` when the name could contain private data. The counts, durations, and
+locations are not affected. The exact conditions are described in
+[File and project names](DETAILED_DESIGN.md#file-and-project-names).
+
 The file recorded by the reporter of this repository can be used in the same
 way.
 
