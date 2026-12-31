@@ -88,7 +88,8 @@ Each job writes a summary. A manual run also uploads `index.html` and
 - Change the version in `package.json`, both version fields for this package in
   `package-lock.json`, and [VERSIONS](VERSIONS) in the same commit.
 - Follow the guidelines at the end of [VERSIONS](VERSIONS).
-- Do not run `npm publish` from this repository.
+- Recording a version does not publish it. The maintainer publishes the npm
+  package as described in [RELEASING.md](RELEASING.md).
 
 The rules for versions and releases are in
 [Section 2.13 of the policy](POLICY.md#213-versioning-and-release-state).

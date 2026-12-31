@@ -266,6 +266,7 @@ playwright.config.cjs Playwright configuration of the bundled sample
 | [doc/BASIC_DESIGN.md](doc/BASIC_DESIGN.md) | Components, data flow, and invariants |
 | [doc/DETAILED_DESIGN.md](doc/DETAILED_DESIGN.md) | File selection, rules, verdicts, statistics, and output formats |
 | [doc/DEVELOPMENT.md](doc/DEVELOPMENT.md) | Development setup, checks, and release records |
+| [doc/RELEASING.md](doc/RELEASING.md) | For maintainers: building, verifying, and publishing the npm package |
 | [doc/POLICY.md](doc/POLICY.md) | Implementation and maintenance rules |
 | [doc/LICENSE.md](doc/LICENSE.md) | License terms and copyright holders |
 | [doc/VERSIONS](doc/VERSIONS) | Version history of the repository |

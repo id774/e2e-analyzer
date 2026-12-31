@@ -182,4 +182,3 @@ same commands, output, and exit codes as a developer.
 - Correcting or skipping tests automatically.
 - Judging whether a change is safe or whether a test can be removed.
 - Measuring the speed or cost of a real service or of a whole CI job.
-- Publishing the npm package from this repository.
