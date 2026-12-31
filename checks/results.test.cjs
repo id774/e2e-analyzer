@@ -99,7 +99,7 @@ test('a fixed wait with no configured value shows the measured average', () => {
 });
 
 test('a run without references and a report with a byte order mark can be analyzed', t => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'analyzer-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-audit-'));
   t.after(() => fs.rmSync(root, { recursive: true }));
   t.mock.method(console, 'log', () => {});
   const file = (...names) => path.join(root, ...names);
@@ -119,7 +119,7 @@ test('a run without references and a report with a byte order mark can be analyz
 });
 
 test('runs that were deleted are left out of the combined result', t => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'analyzer-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-audit-'));
   t.after(() => fs.rmSync(root, { recursive: true }));
   t.mock.method(console, 'log', () => {});
   const dir = path.join(root, 'new'), out = path.join(root, 'out');

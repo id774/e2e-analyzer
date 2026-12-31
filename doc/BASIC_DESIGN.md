@@ -44,7 +44,7 @@ writes.
 | `app/server.cjs` | Serves the sample shop and injects faults and latency |
 | `cases.cjs` | Holds the expected results of the twelve sample cases |
 | `tests/checkout.spec.cjs` | Runs the sample cases with the three methods |
-| `checks/` | Tests the analyzer, the package, and the documented benchmark sequence |
+| `checks/` | Tests E2E Audit, the package, and the documented benchmark sequence |
 
 ## Data flow
 
@@ -69,7 +69,7 @@ project directory
 
 ```text
 playwright test with lib/reporter.cjs
-  -> analyzer-report.json
+  -> e2e-audit-report.json
   -> cli.cjs analyze
        -> lib/output.cjs -> lib/analyze.cjs
                          -> lib/report.cjs

@@ -20,7 +20,7 @@ without a build step.
 
 | Command | What it checks | Browser |
 |---|---|---|
-| `npm run check` | Behavior of the analyzer and the sample shop server | No |
+| `npm run check` | Behavior of E2E Audit and the sample shop server | No |
 | `npm run check:package` | Contents of the npm package, and use of the installed command in a temporary project | No |
 | `npx playwright test --project lean` | The twelve sample cases with the `lean` method | Chromium |
 | `npm run e2e` | The sample cases with all three methods | Chromium |
@@ -72,7 +72,7 @@ The available faults are listed in
 
 ## Continuous integration
 
-The workflow in `.github/workflows/analyzer.yml` uses Node.js 22.
+The workflow in `.github/workflows/ci.yml` uses Node.js 22.
 
 - For a pull request, it runs `npm run check`, `npm run check:package`, and the
   sample cases with the `lean` method.

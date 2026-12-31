@@ -37,8 +37,8 @@ v0.2.0 (Release Date: TBD)
   was stopped.
 - Leave out a testDir when it is certain that no project uses it.
 - Leave a beforeAll hook with its own title out of the shared setup hooks.
-- Rename E2E Analyzer to E2E Audit. The command and its report files are now
-  named e2e-audit, and E2E_AUDIT_REPORT replaces E2E_ANALYZER_REPORT.
+- Rename E2E Analyzer to E2E Audit. The command, its reports, and the recorded
+  run use e2e-audit names, and E2E_AUDIT_REPORT replaces E2E_ANALYZER_REPORT.
 
 v0.1.1 (2026-12-28)
 -------------------

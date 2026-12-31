@@ -32,7 +32,7 @@ const { analyze } = require('../lib/analyze.cjs');
 const { inspectResults } = require('../lib/inspect-results.cjs');
 
 test('retries are grouped as attempts of one test, and output needs no environment variable', t => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'analyzer-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-audit-'));
   const saved = process.env.E2E_AUDIT_REPORT;
   delete process.env.E2E_AUDIT_REPORT;
   t.after(() => {
@@ -61,7 +61,7 @@ test('retries are grouped as attempts of one test, and output needs no environme
 });
 
 test('keeps the locator and the location that are needed to group failures', t => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'analyzer-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-audit-'));
   const saved = process.env.E2E_AUDIT_REPORT;
   delete process.env.E2E_AUDIT_REPORT;
   t.after(() => {
@@ -88,7 +88,7 @@ test('keeps the locator and the location that are needed to group failures', t =
 });
 
 test('removes paths from the first line of a message, but not the comment of an assertion', t => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'analyzer-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-audit-'));
   const saved = process.env.E2E_AUDIT_REPORT;
   delete process.env.E2E_AUDIT_REPORT;
   t.after(() => {
@@ -112,7 +112,7 @@ test('removes paths from the first line of a message, but not the comment of an 
 });
 
 test('keeps the cause of a strict locator violation and the kind of a hook', t => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'analyzer-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-audit-'));
   const saved = process.env.E2E_AUDIT_REPORT;
   delete process.env.E2E_AUDIT_REPORT;
   t.after(() => {

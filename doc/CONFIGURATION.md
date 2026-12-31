@@ -129,7 +129,7 @@ The output path is selected in this order.
 
 1. The environment variable `E2E_AUDIT_REPORT`.
 2. The reporter option `outputFile`.
-3. `analyzer-report.json` in the working directory.
+3. `e2e-audit-report.json` in the working directory.
 
 Missing directories in the path are created, and an existing file is replaced.
 
