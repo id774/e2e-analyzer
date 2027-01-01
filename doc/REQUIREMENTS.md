@@ -161,7 +161,9 @@ The current scope contains these functions.
 
 ### Environment
 
-- Node.js 22 or newer and npm are required.
+- Node.js 22 or newer and npm are required. Continuous integration uses only
+  Node.js 22. This does not mean that a newer version is unsupported.
+- The `e2e-audit` command has not been tested on Windows.
 - The benchmark and the browser tests also need Chromium. They are intended for
   macOS and Linux and use a symbolic link to refer to the latest result.
 

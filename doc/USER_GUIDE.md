@@ -19,6 +19,8 @@ need Node.js 22 or newer and npm. A clone also needs Git.
 | Use a version that is not on npm | [Install from a local package file](#install-from-a-local-package-file) |
 | Use a computer that cannot reach the npm registry | [Copy to an offline computer](#copy-to-an-offline-computer) |
 | Check pull requests | [Run in GitHub Actions](#run-in-github-actions) |
+| Change to a newer version | [Update the command](#update-the-command) |
+| Stop using the command | [Remove the command](#remove-the-command) |
 
 ### Install from npm
 
@@ -171,6 +173,51 @@ history of both branches.
 
 GitHub shows the annotations next to the changed lines. See
 [Check the changed lines](#check-the-changed-lines) for the details.
+
+### Update the command
+
+Before you update, read the entries in [VERSIONS](VERSIONS) for the versions
+that are newer than yours. The version number does not show whether a version is
+compatible. For some versions, this guide also has a section that explains what
+to change, such as [Update to version 0.2.0](#update-to-version-020).
+
+When the command is installed from npm, run these commands in your project.
+
+```sh
+npm install --save-dev e2e-audit@latest
+npx --no -- e2e-audit --version
+```
+
+`npm update` is not sufficient for every new version, because it stays within
+the range that `package.json` records. For example, the range `^0.2.0` does not
+include version 0.3.0.
+
+A new version can report more findings than the previous one. Scan your project
+again before you commit `package.json` and `package-lock.json`.
+
+To update a clone, see [Run from a clone](#run-from-a-clone). To update a local
+package file, create a new file as described in
+[Install from a local package file](#install-from-a-local-package-file).
+
+### Remove the command
+
+When the command is installed in your project, run this command there.
+
+```sh
+npm uninstall e2e-audit
+```
+
+Then remove the steps that run the command from your CI jobs and from the
+instructions of your AI agent. npm does not delete the following files. Delete
+the ones that you no longer need.
+
+- The baseline file that `--update-baseline` created.
+- The reports that `--out` wrote.
+- The file `e2e-audit-report.json` that the reporter recorded.
+- The local package file, if you installed the command from one.
+
+If you use a clone, delete its directory. Also delete the link
+`~/.local/bin/e2e-audit` if you created it.
 
 ## Scan your project
 
@@ -557,6 +604,27 @@ add `--baseline e2e-baseline.json` to the second command in the instructions.
   first failure message.
 
 Do not commit or share these files until you have checked them.
+
+## When something fails
+
+Exit code 1 of the command means that the scan was completed and that the result
+reached the threshold that `--fail-on` sets. Exit code 2 means that the command
+could not produce a result. It then prints a message that starts with
+`E2E Audit:`. All exit codes are defined in
+[CONFIGURATION.md](CONFIGURATION.md#exit-codes).
+
+| Message | What to do |
+|---|---|
+| `npx canceled due to missing packages` | npm shows this message and ends with exit code 1 when the command is not installed in the project. Run `npm ci` if `package.json` already lists `e2e-audit`. Otherwise, [install it from npm](#install-from-npm) |
+| `@babel/parser is not installed` | Run `npm ci --omit=dev` in the clone |
+| `Expected an existing directory` | Pass the directory of your project and not a file. Pass a report with `--input` |
+| `No Playwright tests or report found` | Pass the directory that contains your Playwright configuration and tests |
+| `Playwright config found but no readable test declarations` | Check that the `testDir` setting names an existing directory and that the test files have one of the [supported names](DETAILED_DESIGN.md#names-and-size-limits) |
+| `Cannot read Playwright JSON` or `Invalid Playwright JSON report` | Create the report with the JSON reporter of Playwright, as described in [Add a JSON report](#add-a-json-report) |
+| `Cannot read the baseline` | Check the path. If the file does not exist yet, create it with `--update-baseline` |
+
+If the scan is completed but the number of test files is too low, read the scope
+warnings as described in [Read the findings](#read-the-findings).
 
 ## Limitations
 

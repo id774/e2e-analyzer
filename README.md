@@ -14,8 +14,10 @@ result unstable, together with the evidence for each finding.
 - [Usage](#usage)
 - [Limitations](#limitations)
 - [Tests](#tests)
+- [Development](#development)
 - [Repository structure](#repository-structure)
 - [Documents](#documents)
+- [Versioning](#versioning)
 - [Primary Branch](#primary-branch)
 - [License](#license)
 
@@ -106,9 +108,13 @@ effects to check before you make it.
 - macOS or Linux for the benchmark. It uses a symbolic link to refer to the
   latest result.
 
+The `e2e-audit` command has not been tested on Windows.
+
 ## Installation
 
-Install the command from npm in the project that you want to inspect.
+The released package is available as
+[e2e-audit on npm](https://www.npmjs.com/package/e2e-audit). Install it in the
+project that you want to inspect.
 
 ```sh
 npm install --save-dev e2e-audit
@@ -116,7 +122,8 @@ npx --no -- e2e-audit .
 ```
 
 The option `--no` prevents npm from downloading the package when it is not
-installed in the project.
+installed in the project. [Getting Started](doc/GETTING_STARTED.md) shows the
+result of a first scan and explains how to read it.
 
 The timing analysis and the benchmark are not part of the npm package. To use
 them, or to run the command without installing it in a project, clone this
@@ -129,9 +136,9 @@ npm ci --omit=dev
 ```
 
 The [user guide](doc/USER_GUIDE.md#prepare-the-command) also explains how to
-install a local package file, use the command on an offline computer, and run it
-in GitHub Actions. The bundled benchmark and the browser tests need all
-dependencies, which `npm ci` installs without the option.
+install a local package file, use the command on an offline computer, run it in
+GitHub Actions, and update or remove it. The bundled benchmark and the browser
+tests need all dependencies, which `npm ci` installs without the option.
 
 ## Usage
 
@@ -263,6 +270,21 @@ sample checkout tests and `npm run verify:faults` verifies that every method
 detects the injected faults. The [development guide](doc/DEVELOPMENT.md)
 explains when to use each command.
 
+## Development
+
+To propose a change, follow these steps.
+
+1. Read [doc/POLICY.md](doc/POLICY.md), which defines the rules for changes.
+2. Fork the repository, and start a work branch from the current `master`.
+3. Make the change, and update the documents that describe the changed behavior
+   in the same commit.
+4. Run the checks that the [development guide](doc/DEVELOPMENT.md) lists for
+   your change.
+5. Open a pull request to `master` of this repository.
+
+- Repository: <https://github.com/id774/e2e-audit>
+- npm: <https://www.npmjs.com/package/e2e-audit>
+
 ## Repository structure
 
 ```text
@@ -282,8 +304,8 @@ playwright.config.cjs Playwright configuration of the bundled sample
 
 | Document | Role |
 |---|---|
-| [doc/GETTING_STARTED.md](doc/GETTING_STARTED.md) | First steps from a clone to the demo report |
-| [doc/USER_GUIDE.md](doc/USER_GUIDE.md) | Diagnosing your own project and reading the results |
+| [doc/GETTING_STARTED.md](doc/GETTING_STARTED.md) | First scan of your own project, and the bundled demo |
+| [doc/USER_GUIDE.md](doc/USER_GUIDE.md) | Diagnosing your own project, reading the results, and solving problems |
 | [doc/CONFIGURATION.md](doc/CONFIGURATION.md) | Options, environment variables, defaults, and exit codes |
 | [doc/REQUIREMENTS.md](doc/REQUIREMENTS.md) | Purpose, scope, and required behavior |
 | [doc/BASIC_DESIGN.md](doc/BASIC_DESIGN.md) | Components, data flow, and invariants |
@@ -293,6 +315,14 @@ playwright.config.cjs Playwright configuration of the bundled sample
 | [doc/POLICY.md](doc/POLICY.md) | Implementation and maintenance rules |
 | [doc/LICENSE.md](doc/LICENSE.md) | License terms and copyright holders |
 | [doc/VERSIONS](doc/VERSIONS) | Version history of the repository |
+
+## Versioning
+
+The version number does not show whether a version is compatible with an earlier
+one. Read the entries in [doc/VERSIONS](doc/VERSIONS) before you update, because
+they describe the changes that can affect your CI jobs. The
+[policy](doc/POLICY.md#216-backward-compatibility) lists the interfaces that
+stay compatible.
 
 ## Primary Branch
 

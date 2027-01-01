@@ -711,6 +711,10 @@ The repository history is [`VERSIONS`](VERSIONS). The repository version is the
 same as the `version` field of `package.json` and `package-lock.json`, and the
 three are changed together.
 
+The version number has no compatibility meaning. An incompatible change is
+described in the entry of its version in [`VERSIONS`](VERSIONS) and is not
+indicated by the number.
+
 A version is created only when the maintainer establishes a release boundary.
 Do not create more than one repository version for the same calendar date.
 
@@ -740,3 +744,25 @@ auto-merge without an explicit instruction.
 This is a maintained public repository. A command, option, or example that the
 documents describe is kept working. That standard does not justify speculative
 features or unrelated rewrites.
+
+### 2.16 Backward Compatibility
+
+CI jobs depend on the following interfaces of the `e2e-audit` command. They stay
+compatible unless the maintainer explicitly decides otherwise.
+
+| Interface | Commitment |
+|---|---|
+| Options | A documented option keeps its name, meaning, and default value |
+| Exit codes | The codes 0, 1, and 2 keep the meanings defined in [`CONFIGURATION.md`](CONFIGURATION.md#exit-codes) |
+| Format of the baseline file | The command can still read a baseline file that an earlier version wrote |
+
+Describe an incompatible change to one of these interfaces in
+[`VERSIONS`](VERSIONS), and state what users must change. Adding an option is
+compatible when the behavior without that option stays the same.
+
+Other interfaces are not part of this commitment. Examples are the names of the
+rules, which also appear in a baseline file, and the fields of the JSON output.
+
+A new rule, or a scan that finds more, is not an incompatible change, even when
+it causes a CI job that uses `--fail-on` to fail. Describe such a change in
+[`VERSIONS`](VERSIONS) as well.
